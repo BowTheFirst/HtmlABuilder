@@ -35,13 +35,18 @@ const customAnchor = `        // Foreground icon (Adaptive) - usually with paddi
           .resize(size, size, { fit: 'contain', background: ${transparent} })
           .toFile(join(destDir, 'ic_launcher_foreground.png'));`;
 const customReplacement = `        // ${marker}: legacy icons are 48dp, adaptive layers must be 108dp.
-        // Detect whether the exported icon has an opaque full-bleed backdrop
-        // (e.g. AI-generated or user backdrop) vs a transparent cutout PNG.
+        // Android launchers mask the 108dp canvas down to 72dp, and only the
+        // center 66dp diameter circle is guaranteed unclipped across every OEM
+        // mask (Circle, Squircle, Rounded). Forge exports icon.png as the exact
+        // 1:1 square inscribed in that 66dp safe circle (66 / sqrt(2) ~= 46.67dp),
+        // so everything inside Forge's filled square stays 100% visible on the APK.
         const forgeAdaptiveSize = Math.round(size * 108 / 48);
-        const forgeAdaptiveArtSize = Math.round(forgeAdaptiveSize * 72 / 108);
+        const forgeSafeZoneRaw = Math.floor(forgeAdaptiveSize * (66 / Math.SQRT2) / 108);
+        const forgeAdaptiveArtSize = forgeSafeZoneRaw - (forgeSafeZoneRaw % 2);
         const forgeAdaptivePad = Math.floor((forgeAdaptiveSize - forgeAdaptiveArtSize) / 2);
         const forgeAdaptiveEdge = forgeAdaptiveSize - forgeAdaptiveArtSize - forgeAdaptivePad;
         let forgeFullBleed = false;
+        let forgeEdgeBg = { r: 255, g: 255, b: 255, alpha: 0 };
         try {
           const probe = await sharp(iconSrc).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
           const { data: px, info } = probe;
@@ -52,20 +57,43 @@ const customReplacement = `        // ${marker}: legacy icons are 48dp, adaptive
             ((info.height * info.width) - 1) * 4,
           ];
           forgeFullBleed = corners.every(idx => px[idx + 3] >= 248);
+          if (forgeFullBleed) {
+            let rSum = 0, gSum = 0, bSum = 0;
+            for (const idx of corners) {
+              rSum += px[idx];
+              gSum += px[idx + 1];
+              bSum += px[idx + 2];
+            }
+            forgeEdgeBg = {
+              r: Math.round(rSum / corners.length),
+              g: Math.round(gSum / corners.length),
+              b: Math.round(bSum / corners.length),
+              alpha: 1,
+            };
+          }
         } catch (_) {
           forgeFullBleed = false;
         }
         const forgeSharpen = size <= 72 ? { sigma: 0.65, m1: 0.4, m2: 1.4 } : { sigma: 0.35, m1: 0.3, m2: 1.2 };
+        const forgeFittedBuf = await sharp(iconSrc)
+          .resize(forgeAdaptiveArtSize, forgeAdaptiveArtSize, { fit: 'cover', position: 'centre', kernel: sharp.kernel.lanczos3 })
+          .sharpen(forgeSharpen)
+          .png()
+          .toBuffer();
         if (forgeFullBleed) {
-          await sharp(iconSrc)
-            .resize(forgeAdaptiveSize, forgeAdaptiveSize, { fit: 'cover', kernel: sharp.kernel.lanczos3 })
-            .sharpen(forgeSharpen)
-            .png({ compressionLevel: 9, adaptiveFiltering: true })
-            .toFile(join(destDir, 'ic_launcher_foreground.png'));
+          try {
+            await sharp(forgeFittedBuf)
+              .extend({ top: forgeAdaptivePad, bottom: forgeAdaptiveEdge, left: forgeAdaptivePad, right: forgeAdaptiveEdge, extendWith: 'copy' })
+              .png({ compressionLevel: 9, adaptiveFiltering: true })
+              .toFile(join(destDir, 'ic_launcher_foreground.png'));
+          } catch (_) {
+            await sharp(forgeFittedBuf)
+              .extend({ top: forgeAdaptivePad, bottom: forgeAdaptiveEdge, left: forgeAdaptivePad, right: forgeAdaptiveEdge, background: forgeEdgeBg })
+              .png({ compressionLevel: 9, adaptiveFiltering: true })
+              .toFile(join(destDir, 'ic_launcher_foreground.png'));
+          }
         } else {
-          await sharp(iconSrc)
-            .resize(forgeAdaptiveArtSize, forgeAdaptiveArtSize, { fit: 'contain', background: ${transparent}, kernel: sharp.kernel.lanczos3 })
-            .sharpen(forgeSharpen)
+          await sharp(forgeFittedBuf)
             .extend({ top: forgeAdaptivePad, bottom: forgeAdaptiveEdge, left: forgeAdaptivePad, right: forgeAdaptiveEdge, background: ${transparent} })
             .png({ compressionLevel: 9, adaptiveFiltering: true })
             .toFile(join(destDir, 'ic_launcher_foreground.png'));
@@ -74,13 +102,14 @@ const customReplacement = `        // ${marker}: legacy icons are 48dp, adaptive
 const defaultAnchor = `        await sharp(defaultIconData)
           .resize(size, size, { fit: 'contain', background: ${transparent} })
           .toFile(join(destDir, 'ic_launcher_foreground.png'));`;
-const defaultReplacement = `        // ${marker}: keep the fallback adaptive foreground at 108dp too.
+const defaultReplacement = `        // ${marker}: keep the fallback adaptive foreground inside the 66dp safe zone too.
         const forgeAdaptiveSize = Math.round(size * 108 / 48);
-        const forgeAdaptiveArtSize = Math.round(forgeAdaptiveSize * 72 / 108);
+        const forgeSafeZoneRaw = Math.floor(forgeAdaptiveSize * (66 / Math.SQRT2) / 108);
+        const forgeAdaptiveArtSize = forgeSafeZoneRaw - (forgeSafeZoneRaw % 2);
         const forgeAdaptivePad = Math.floor((forgeAdaptiveSize - forgeAdaptiveArtSize) / 2);
         const forgeAdaptiveEdge = forgeAdaptiveSize - forgeAdaptiveArtSize - forgeAdaptivePad;
         await sharp(defaultIconData)
-          .resize(forgeAdaptiveArtSize, forgeAdaptiveArtSize, { fit: 'contain', background: ${transparent}, kernel: sharp.kernel.lanczos3 })
+          .resize(forgeAdaptiveArtSize, forgeAdaptiveArtSize, { fit: 'cover', position: 'centre', kernel: sharp.kernel.lanczos3 })
           .extend({ top: forgeAdaptivePad, bottom: forgeAdaptiveEdge, left: forgeAdaptivePad, right: forgeAdaptiveEdge, background: ${transparent} })
           .png({ compressionLevel: 9, adaptiveFiltering: true })
           .toFile(join(destDir, 'ic_launcher_foreground.png'));`;
@@ -101,19 +130,19 @@ if (!source.includes(defaultAnchor)) {
 source = source.replace(customAnchor, customReplacement);
 source = source.replace(defaultAnchor, defaultReplacement);
 fs.writeFileSync(sourcePath, source, 'utf8');
-console.log(`Patched Nitron adaptive foregrounds to 108dp (Lanczos3 + full-bleed detection): ${path.basename(sourcePath)}`);
+console.log(`Patched Nitron adaptive foregrounds to 108dp (Lanczos3 + 66dp safe-zone square): ${path.basename(sourcePath)}`);
 
 const expected = [
-  { dpi: 'mdpi', legacy: 48, adaptive: 108, artwork: 72 },
-  { dpi: 'hdpi', legacy: 72, adaptive: 162, artwork: 108 },
-  { dpi: 'xhdpi', legacy: 96, adaptive: 216, artwork: 144 },
-  { dpi: 'xxhdpi', legacy: 144, adaptive: 324, artwork: 216 },
-  { dpi: 'xxxhdpi', legacy: 192, adaptive: 432, artwork: 288 },
+  { dpi: 'mdpi', legacy: 48, adaptive: 108, artwork: 46 },
+  { dpi: 'hdpi', legacy: 72, adaptive: 162, artwork: 70 },
+  { dpi: 'xhdpi', legacy: 96, adaptive: 216, artwork: 92 },
+  { dpi: 'xxhdpi', legacy: 144, adaptive: 324, artwork: 140 },
+  { dpi: 'xxxhdpi', legacy: 192, adaptive: 432, artwork: 186 },
 ];
 for (const item of expected) {
   const pad = (item.adaptive - item.artwork) / 2;
   if (!Number.isInteger(pad) || item.artwork + pad * 2 !== item.adaptive) {
     throw new Error(`Invalid adaptive icon geometry for ${item.dpi}`);
   }
-  console.log(`  ${item.dpi}: legacy ${item.legacy}px; adaptive ${item.adaptive}px canvas / ${item.artwork}px cutout artwork`);
+  console.log(`  ${item.dpi}: legacy ${item.legacy}px; adaptive ${item.adaptive}px canvas / ${item.artwork}px safe-zone artwork`);
 }

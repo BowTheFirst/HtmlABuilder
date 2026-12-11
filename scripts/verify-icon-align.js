@@ -110,4 +110,21 @@ console.log(`OLD   preview vs ${ICON_EXPORT}px export max normalised deviation: 
 
 const tol = 1e-9;
 if (fixedWorst > tol) { console.error(`\nFAIL: fixed preview deviates by ${fixedWorst}`); process.exit(1); }
-console.log(`\nPASS: preview is WYSIWYG with the ${ICON_EXPORT}px export at every breakpoint (<= ${tol}).`);
+
+// Verify 1:1 mapping from Forge's 1024px safe-zone square to Android's
+// 66dp safe-zone inscribed square inside the 108dp adaptive canvas.
+const dpiSizes = [48, 72, 96, 144, 192];
+for (const legacySize of dpiSizes) {
+  const adaptiveSize = Math.round(legacySize * 108 / 48);
+  const safeRaw = Math.floor(adaptiveSize * (66 / Math.SQRT2) / 108);
+  const artSize = safeRaw - (safeRaw % 2);
+  const pad = Math.floor((adaptiveSize - artSize) / 2);
+  const edge = adaptiveSize - artSize - pad;
+  const maxSafeDiameter = adaptiveSize * (66 / 108);
+  if (pad !== edge || artSize * Math.SQRT2 > maxSafeDiameter + 1e-6) {
+    console.error(`\nFAIL: safe-zone container geometry mismatch at ${legacySize}px`);
+    process.exit(1);
+  }
+}
+
+console.log(`\nPASS: preview is WYSIWYG with the ${ICON_EXPORT}px export and Android 66dp safe-zone square (<= ${tol}).`);
