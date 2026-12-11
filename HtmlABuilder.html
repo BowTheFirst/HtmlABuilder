@@ -3336,7 +3336,7 @@
       const maskShape = record.iconMaskShape || 'squircle';
       const maskOn = record.iconMaskOn !== false;
       iconBox.className = 'saved-item-icon' + (maskOn ? ' mask-on' : '') + ' mask-' + maskShape;
-      if (record.renderedIconDataUrl) {
+      if (record.renderedIconDataUrl && record.renderedIconVersion === 2) {
         iconBox.style.background = record.iconIsFullBleed ? 'transparent' : '#ffffff';
         const img = document.createElement('img'); img.src = record.renderedIconDataUrl; img.alt = ''; iconBox.appendChild(img);
       } else if (record.iconDataUrl) {
@@ -3346,6 +3346,7 @@
           .then(tile => {
             if (!tile || !tile.apkTileUrl) return;
             record.renderedIconDataUrl = tile.apkTileUrl;
+            record.renderedIconVersion = 2;
             record.iconIsFullBleed = tile.isFullBleed;
             if (img.isConnected) {
               img.src = tile.apkTileUrl;
@@ -3414,6 +3415,7 @@
         id: $('packageName').value.trim(), appName: $('appName').value.trim() || 'My App',
         packageName: $('packageName').value.trim(), iconDataUrl, iconBackdrop,
         renderedIconDataUrl: renderedTile ? renderedTile.apkTileUrl : null,
+        renderedIconVersion: 2,
         iconIsFullBleed: renderedTile ? !!renderedTile.isFullBleed : false,
         iconMaskShape,
         iconMaskOn: $('maskToggle') ? $('maskToggle').checked : true,
@@ -3957,41 +3959,43 @@
     const safeW = safeRaw - (safeRaw % 2);
     const pad = (S - safeW) / 2;
 
+    const drawCroppedArt = (targetCtx, sizePx) => {
+      if (backdrop.startsWith('solid:')) { targetCtx.fillStyle = backdrop.slice(6); targetCtx.fillRect(0, 0, sizePx, sizePx); }
+      else if (backdrop.startsWith('grad:')) {
+        const [c1, c2] = backdrop.slice(5).split(',');
+        const g = targetCtx.createLinearGradient(0, 0, sizePx, sizePx); g.addColorStop(0, c1); g.addColorStop(1, c2);
+        targetCtx.fillStyle = g; targetCtx.fillRect(0, 0, sizePx, sizePx);
+      }
+      const rotation = rotateDeg * Math.PI / 180;
+      const centreX = width / 2 + posX, centreY = height / 2 + posY;
+      const scaleFactor = sizePx / ICON_UNITS;
+      targetCtx.save();
+      targetCtx.translate(centreX * scaleFactor, centreY * scaleFactor);
+      targetCtx.rotate(rotation);
+      targetCtx.scale(zoom * scaleFactor, zoom * scaleFactor);
+      targetCtx.drawImage(imgEl, -width / 2, -height / 2, width, height);
+      targetCtx.restore();
+    };
+
     const safeCanvas = document.createElement('canvas'); safeCanvas.width = safeW; safeCanvas.height = safeW;
     const sctx = safeCanvas.getContext('2d', { alpha: true });
     sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = 'high';
-    if (backdrop.startsWith('solid:')) { sctx.fillStyle = backdrop.slice(6); sctx.fillRect(0, 0, safeW, safeW); }
-    else if (backdrop.startsWith('grad:')) {
-      const [c1, c2] = backdrop.slice(5).split(',');
-      const g = sctx.createLinearGradient(0, 0, safeW, safeW); g.addColorStop(0, c1); g.addColorStop(1, c2);
-      sctx.fillStyle = g; sctx.fillRect(0, 0, safeW, safeW);
-    }
-    const rotation = rotateDeg * Math.PI / 180;
-    const centreX = width / 2 + posX, centreY = height / 2 + posY;
-    const safeScale = safeW / ICON_UNITS;
-    sctx.save();
-    sctx.translate(centreX * safeScale, centreY * safeScale);
-    sctx.rotate(rotation);
-    sctx.scale(zoom * safeScale, zoom * safeScale);
-    sctx.drawImage(imgEl, -width / 2, -height / 2, width, height);
-    sctx.restore();
+    drawCroppedArt(sctx, safeW);
 
     const c = document.createElement('canvas'); c.width = S; c.height = S;
     const ctx = c.getContext('2d', { alpha: true });
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    const cornerCoords = [[0, 0], [safeW - 1, 0], [0, safeW - 1], [safeW - 1, safeW - 1]];
-    const isFullBleed = cornerCoords.every(([x, y]) => sctx.getImageData(x, y, 1, 1).data[3] >= 248);
+    const mid = Math.floor(safeW / 2);
+    const perimeterCoords = [
+      [0, 0], [safeW - 1, 0], [0, safeW - 1], [safeW - 1, safeW - 1],
+      [mid, 0], [mid, safeW - 1], [0, mid], [safeW - 1, mid]
+    ];
+    const isFullBleed = perimeterCoords.every(([x, y]) => sctx.getImageData(x, y, 1, 1).data[3] >= 248);
     if (isFullBleed) {
-      ctx.drawImage(safeCanvas, 0, 0, 1, 1, 0, 0, pad, pad);
-      ctx.drawImage(safeCanvas, safeW - 1, 0, 1, 1, pad + safeW, 0, pad, pad);
-      ctx.drawImage(safeCanvas, 0, safeW - 1, 1, 1, 0, pad + safeW, pad, pad);
-      ctx.drawImage(safeCanvas, safeW - 1, safeW - 1, 1, 1, pad + safeW, pad + safeW, pad, pad);
-      ctx.drawImage(safeCanvas, 0, 0, safeW, 1, pad, 0, safeW, pad);
-      ctx.drawImage(safeCanvas, 0, safeW - 1, safeW, 1, pad, pad + safeW, safeW, pad);
-      ctx.drawImage(safeCanvas, 0, 0, 1, safeW, 0, pad, pad, safeW);
-      ctx.drawImage(safeCanvas, safeW - 1, 0, 1, safeW, pad + safeW, pad, pad, safeW);
+      drawCroppedArt(ctx, S);
+    } else {
+      ctx.drawImage(safeCanvas, pad, pad, safeW, safeW);
     }
-    ctx.drawImage(safeCanvas, pad, pad, safeW, safeW);
 
     return {
       safeUrl: safeCanvas.toDataURL('image/png'),
