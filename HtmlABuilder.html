@@ -102,10 +102,10 @@
       border-bottom: 1px solid var(--border-hairline);
       box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.03);
       display: grid;
-      grid-template-columns: 1fr auto 1fr;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       align-items: center;
-      gap: 12px;
-      padding: 0 20px;
+      gap: 10px;
+      padding: 0 18px;
     }
     .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .brand-link { display: flex; align-items: center; gap: 9px; text-decoration: none; flex-shrink: 0; }
@@ -169,7 +169,7 @@
     .tab-count { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
     .forge-tab.active .tab-count { color: var(--accent-hover); }
 
-    .topbar-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+    .topbar-right { display: flex; align-items: center; justify-content: flex-end; gap: 7px; min-width: 0; }
 
     /* ── BUTTONS ─────────────────────────────────────────────────────────── */
     .btn {
@@ -396,18 +396,18 @@
     }
     .stage-card { display: none; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
     .stage-card.active { display: flex; animation: stageFadeIn 0.18s ease-out; }
-    .stage-header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border-hairline); }
+    .stage-header { flex: none; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border-hairline); }
     .stage-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.025em; margin: 0; }
     .stage-desc { font-size: 12.5px; color: var(--text-secondary); margin: 2px 0 0; }
-    .stage-nav-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .stage-nav-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; flex-wrap: wrap; }
 
-    .subtab-bar { display: inline-flex; background: var(--bg-input); border: 1px solid var(--border-hairline); border-radius: 9px; padding: 3px; gap: 3px; margin-bottom: 12px; flex: none; width: fit-content; }
+    .subtab-bar { display: inline-flex; max-width: 100%; background: var(--bg-input); border: 1px solid var(--border-hairline); border-radius: 9px; padding: 3px; gap: 3px; margin-bottom: 12px; flex: none; width: fit-content; }
     .subtab-btn { border: 0; background: transparent; color: var(--text-secondary); font-family: var(--font-display); font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 6px; white-space: nowrap; transition: background 0.15s, color 0.15s; }
     .subtab-btn.active { background: var(--bg-elevated); color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--border-strong); }
     .mobile-subnav { display: none; flex: none; margin-bottom: 10px; }
 
     .stage-grid-2 { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 16px; overflow: hidden; }
-    .stage-grid-android { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); }
+    .stage-grid-android { grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr); }
     .panel {
       background: var(--bg-surface);
       backdrop-filter: blur(16px);
@@ -418,10 +418,11 @@
       padding: 18px 20px;
       display: flex;
       flex-direction: column;
+      min-width: 0;
       min-height: 0;
       overflow: hidden;
     }
-    .panel > * { flex-shrink: 0; }
+    .panel > * { flex-shrink: 0; min-width: 0; }
     .panel > #uploadSourcePanel,
     .panel > .drop-zone,
     .panel > .file-list,
@@ -437,6 +438,7 @@
     .field { margin-bottom: 12px; min-width: 0; }
     .field:last-child { margin-bottom: 0; }
     .field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+    .field-row > * { min-width: 0; }
     .signing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
     label.field-label { display: block; font-family: var(--font-display); font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 5px; }
     .field-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
@@ -665,11 +667,12 @@
       flex-shrink: 0;
       transition: border-radius 0.18s;
     }
+    .launcher-mini-icon.mask-squircle { border-radius: 22.5%; }
     .launcher-mini-icon.mask-circle { border-radius: 50%; }
     .launcher-mini-icon.mask-rounded { border-radius: 18%; }
     .launcher-mini-icon.mask-square { border-radius: 6%; }
     .launcher-mini-icon:not(.mask-on) { border-radius: 8px; }
-    .launcher-mini-icon img { width: 100%; height: 100%; object-fit: cover; display: none; }
+    .launcher-mini-icon img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: none; }
     .launcher-ghost-icon {
       width: 44px;
       height: 44px;
@@ -733,21 +736,22 @@
     .progress-copy { font-size: 11.5px; color: var(--text-muted); }
 
     /* ── STEP 3: ANDROID & SIGNING ───────────────────────────────────────── */
-    .perm-controls-bar { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-bottom: 10px; }
-    .perm-presets { flex: none; display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 12px; }
-    .permission-groups { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
-    .permission-groups details { flex: none; border: 1px solid var(--border-hairline); background: var(--bg-input); border-radius: 10px; overflow: visible; }
+    .perm-controls-bar { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .perm-presets { flex: none; display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; }
+    .permission-groups { flex: 1 1 220px; min-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+    .permission-groups details { flex: none; border: 1px solid var(--border-hairline); background: var(--bg-input); border-radius: 10px; overflow: hidden; }
     .permission-groups summary { cursor: pointer; padding: 11px 14px; font-family: var(--font-display); font-size: 12.5px; font-weight: 700; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .permission-groups summary::-webkit-details-marker { display: none; }
     .permission-groups summary::after { content: '+'; font-family: var(--font-mono); color: var(--text-muted); flex-shrink: 0; }
     .permission-groups details[open] summary::after { content: '−'; }
-    .permission-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 8px; padding: 2px 10px 12px; }
-    .permission-option { display: flex; align-items: flex-start; gap: 9px; padding: 9px 10px; min-height: 44px; border: 1px solid var(--border-hairline); border-radius: 8px; background: var(--bg-surface); cursor: pointer; min-width: 0; }
+    .permission-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr)); gap: 8px; padding: 2px 10px 12px; }
+    .permission-option { display: flex; align-items: flex-start; gap: 9px; padding: 9px 10px; min-height: 44px; border: 1px solid var(--border-hairline); border-radius: 8px; background: var(--bg-surface); cursor: pointer; min-width: 0; overflow: hidden; }
     .permission-option.is-hidden { display: none; }
     .permission-option input { accent-color: var(--accent); margin-top: 2px; flex-shrink: 0; }
-    .permission-option b { display: block; font-family: var(--font-display); font-size: 12px; font-weight: 600; }
+    .permission-option > span { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+    .permission-option b { display: block; font-family: var(--font-display); font-size: 12px; font-weight: 600; line-height: 1.3; }
     .permission-option small { display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.35; }
-    .signing-status { font-family: var(--font-mono); font-size: 11.5px; color: var(--emerald); margin-bottom: 8px; }
+    .signing-status { font-family: var(--font-mono); font-size: 11.5px; color: var(--emerald); margin-bottom: 8px; overflow-wrap: anywhere; }
 
     /* ── STEP 4: DEVICE SIMULATOR (AUTO-FIT WITHOUT SCROLLING) ───────────── */
     .sim-layout {
@@ -974,8 +978,14 @@
     }
     .saved-item:hover { border-color: rgba(145, 133, 255, 0.42); transform: translateY(-2px); }
     .saved-item-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .saved-item-icon { width: 42px; height: 42px; border-radius: 10px; background: linear-gradient(145deg,#8b7dff,#4c95ab); display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 16px; color: #fff; overflow: hidden; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18); }
-    .saved-item-icon img { width: 100%; height: 100%; object-fit: cover; }
+    .saved-item-icon { position: relative; width: 44px; height: 44px; border-radius: 22.5%; background: linear-gradient(145deg,#8b7dff,#4c95ab); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 800; font-size: 16px; color: #fff; overflow: hidden; flex-shrink: 0; }
+    .saved-item-icon::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18); pointer-events: none; z-index: 2; }
+    .saved-item-icon.mask-on.mask-squircle { border-radius: 22.5%; }
+    .saved-item-icon.mask-on.mask-rounded { border-radius: 18%; }
+    .saved-item-icon.mask-on.mask-circle { border-radius: 50%; }
+    .saved-item-icon.mask-on.mask-square { border-radius: 6%; }
+    .saved-item-icon:not(.mask-on) { border-radius: 8px; }
+    .saved-item-icon img { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: cover; object-position: center; }
     .saved-item-meta { min-width: 0; flex: 1; }
     .saved-item-meta strong { display: block; font-family: var(--font-display); font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .saved-item-pkg { display: block; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1141,6 +1151,35 @@
       .stage-title { font-size: 18px; }
       .stage-desc { display: none; }
       .panel { padding: 12px 14px; }
+      .permission-groups { flex: none; min-height: 0; overflow-y: visible; padding-right: 0; }
+    }
+
+    @media (max-width: 1080px) and (min-width: 861px) {
+      :root { --sidebar-w: 212px; }
+      .studio-main { padding: 14px 16px; }
+    }
+
+    @media (max-width: 980px) {
+      #exportCard [data-pane].pane-active,
+      #androidCard [data-pane].pane-active {
+        display: flex !important;
+        flex-direction: column;
+        gap: 14px;
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+      }
+      #exportCard [data-pane] > .panel,
+      #androidCard [data-pane] > .panel {
+        flex: none;
+        overflow: visible;
+      }
+      #androidCard .permission-groups {
+        flex: none;
+        min-height: 0;
+        overflow-y: visible;
+        padding-right: 0;
+      }
     }
 
     @media (max-width: 860px) {
@@ -1172,14 +1211,6 @@
       }
       .stage-grid-2 > [data-pane], .sim-layout > [data-pane] { display: none; }
       .stage-grid-2 > [data-pane].pane-active, .sim-layout > [data-pane].pane-active { display: flex; }
-      #exportCard [data-pane], #androidCard [data-pane] {
-        grid-template-rows: auto;
-        overflow-y: auto;
-      }
-      #exportCard [data-pane] > .panel, #androidCard [data-pane] > .panel {
-        flex: none;
-        overflow: visible;
-      }
       .permission-grid, .field-row { grid-template-columns: 1fr; }
     }
 
@@ -1188,6 +1219,7 @@
       .hide-xs { display: none; }
       .stage-nav-actions .btn { padding: 6px 10px; font-size: 11.5px; min-height: 34px; }
       .check-row { flex-wrap: wrap; }
+      .p2-two-col { grid-template-columns: 1fr !important; }
     }
   
     /* ── PHASE 1 ENTERPRISE UPGRADE STYLES ── */
@@ -1195,21 +1227,31 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 12px;
       padding: 10px 14px;
       border-radius: 10px;
       background: var(--bg-input);
       border: 1px solid var(--border-hairline);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
+    }
+    .risk-meter > div {
+      min-width: 0;
+      flex: 1 1 170px;
     }
     .risk-badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 3px 9px;
+      padding: 4px 10px;
       border-radius: 99px;
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 700;
+      flex-shrink: 0;
+      max-width: 100%;
+      white-space: normal;
+      line-height: 1.3;
     }
     .risk-badge.low { background: var(--emerald-soft); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.3); }
     .risk-badge.moderate { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.3); }
@@ -1225,6 +1267,9 @@
       font-size: 12px;
       display: grid;
       gap: 3px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      line-height: 1.45;
     }
     .risk-alert-card.warn {
       background: rgba(245, 158, 11, 0.08);
@@ -1327,10 +1372,25 @@
       display: none;
     }
 
+    /* Splash overlay in simulator */
+    .phone-splash-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: #090b10;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .phone-splash-overlay.is-visible { display: flex; }
+
     /* Deep Link simulator in Device Simulator */
     .sim-intent-bar {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 6px;
       width: 100%;
       margin-top: 8px;
@@ -1338,10 +1398,23 @@
       border-top: 1px solid var(--border-hairline);
     }
     .sim-intent-input {
-      flex: 1;
+      flex: 1 1 160px;
+      min-width: 140px;
       height: 28px !important;
       font-size: 11.5px !important;
       padding: 0 8px !important;
+    }
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      border: 1px solid rgba(124, 110, 255, 0.28);
+      color: var(--accent-hover);
+      white-space: nowrap;
     }
     /* Phase 2 Play Store Marketing & PWA Packager */
     .p2-canvas-frame {
@@ -1419,6 +1492,157 @@
       margin: 0;
     }
 
+    /* ── STANDALONE CLOUD SYNC & REVISION MODAL ─────────────────────────── */
+    .cloud-btn-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .cloud-btn-dot.online { background: var(--emerald); box-shadow: 0 0 8px rgba(52, 211, 153, 0.65); }
+    .cloud-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 11, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 95;
+    }
+    .cloud-backdrop.open { display: flex; }
+    .cloud-modal {
+      width: min(880px, 100%);
+      max-height: 88dvh;
+      background: #0e121d;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.78);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .cloud-head {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: #0a0d16;
+    }
+    .cloud-head-title { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .cloud-head-icon {
+      width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+      display: grid; place-items: center;
+      background: rgba(124, 110, 255, 0.16); color: #c4b5fd; border: 1px solid rgba(124, 110, 255, 0.3);
+    }
+    .cloud-auth-bar {
+      flex: none;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 11px 18px;
+      background: rgba(255, 255, 255, 0.025);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .cloud-auth-user { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .cloud-avatar {
+      width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+      background: rgba(124, 110, 255, 0.25); border: 1px solid rgba(145, 133, 255, 0.45);
+      display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 12px; color: #e0e7ff;
+    }
+    .cloud-tabs {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: #0b0f19;
+      overflow-x: auto;
+    }
+    .cloud-tab-btn {
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 10px 12px;
+      white-space: nowrap;
+    }
+    .cloud-tab-btn.active { color: #ffffff; border-bottom-color: var(--accent); }
+    .cloud-body { flex: 1; min-height: 0; overflow-y: auto; padding: 18px; }
+    .cloud-notice {
+      padding: 11px 13px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      color: #fde68a;
+      font-size: 12px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+      overflow-wrap: anywhere;
+    }
+    .cloud-notice.error {
+      background: rgba(251, 113, 133, 0.1);
+      border-color: rgba(251, 113, 133, 0.35);
+      color: #fecdd3;
+    }
+    .cloud-slots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+    .cloud-slot-card {
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+    .cloud-slot-card.active { background: rgba(124, 110, 255, 0.1); border-color: rgba(124, 110, 255, 0.45); }
+    .cloud-rev-layout { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; min-height: 280px; }
+    .cloud-rev-list { display: flex; flex-direction: column; gap: 8px; max-height: 48dvh; overflow-y: auto; padding-right: 4px; }
+    .cloud-rev-diff {
+      background: #07090f;
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 48dvh;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .cloud-diff-pre {
+      flex: 1;
+      min-height: 120px;
+      overflow: auto;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.5;
+      margin: 0;
+    }
+    .cloud-diff-line.add { background: rgba(52, 211, 153, 0.14); color: #6ee7b7; }
+    .cloud-diff-line.del { background: rgba(251, 113, 133, 0.14); color: #fda4af; }
+    .cloud-diff-line.same { color: #94a3b8; }
+    @media (max-width: 760px) {
+      .cloud-rev-layout { grid-template-columns: 1fr; }
+      .cloud-rev-list, .cloud-rev-diff { max-height: none; }
+    }
   </style>
 </head>
 <body>
@@ -1494,6 +1718,10 @@
         <button type="button" class="cmd-trigger" id="cmdPaletteBtn" title="Quick Jump & Actions (Cmd/Ctrl + K)">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <span class="hide-xs">Jump</span><span class="cmd-kbd">Ctrl K</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" id="topCloudBtn" style="display:none" title="Sign in with Google for Cloud Slots & Revision History">
+          <span class="cloud-btn-dot" id="topCloudDot"></span>
+          <span id="topCloudLabel">Cloud Sign In</span>
         </button>
         <button type="button" class="btn btn-ghost btn-sm" id="topSaveBtn" title="Save current project locally">Save</button>
       </div>
@@ -2019,7 +2247,7 @@
                 </div>
 
                 <div class="panel panel-scroll" style="gap:10px">
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
                     <div class="panel-title" style="margin:0">Digital Asset Links (assetlinks.json)</div>
                     <button type="button" class="btn btn-ghost btn-sm" id="copyAssetLinksBtn">Copy JSON</button>
                   </div>
@@ -2078,9 +2306,9 @@
                     </select>
                   </div>
 
-                  <div style="display:flex;gap:8px;margin-top:6px">
-                    <button type="button" class="btn btn-primary btn-sm btn-full" id="testSplashBtn">Play Splash Preview</button>
-                    <button type="button" class="btn btn-secondary btn-sm" id="viewSplashXmlBtn">View XML Styles</button>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
+                    <button type="button" class="btn btn-primary btn-sm" id="testSplashBtn" style="flex:1 1 150px">Play Splash Preview</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="viewSplashXmlBtn" style="flex:0 1 auto">View XML Styles</button>
                   </div>
                 </div>
 
@@ -2104,7 +2332,7 @@
               <!-- PANE 4: PERMISSIONS & RISK SCORER -->
               <div class="stage-grid-2 stage-grid-android" data-pane="step3-perms" style="display:none">
                 <div class="panel panel-scroll" style="gap:10px">
-                  <div style="flex:none;display:flex;justify-content:space-between;align-items:center">
+                  <div style="flex:none;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                     <div class="panel-title" style="margin:0">App Permissions</div>
                     <div class="mono" id="permissionCount" style="font-size:12px;color:var(--accent-hover);font-weight:600">2 selected</div>
                   </div>
@@ -2260,7 +2488,7 @@
                       </div>
                     </div>
 
-                    <div style="font-size:11.5px;color:var(--text-muted);display:flex;justify-content:space-between;margin-top:4px">
+                    <div style="font-size:11.5px;color:var(--text-muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:4px">
                       <span id="fpTypeLabel">Type: Debug Keystore</span>
                       <span id="fpAliasLabel" class="mono">alias: androiddebugkey</span>
                     </div>
@@ -2324,7 +2552,7 @@
                           <span id="simEmptyMsg">Import your standalone HTML, project files, or live URL in Step 1 to launch the simulator.</span>
                           <button type="button" class="btn btn-primary btn-sm" data-goto="filesCard">Add Source Files</button>
                         </div>
-                        <div class="phone-splash-overlay" id="simSplashOverlay" style="display:none;position:absolute;inset:0;z-index:20;background:#090B10;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.4s ease, transform 0.4s ease">
+                        <div class="phone-splash-overlay" id="simSplashOverlay">
                           <div class="splash-center-icon-preview" id="simSplashCenterIcon" style="width:72px;height:72px;border-radius:18px;font-size:32px">
                             <span id="simSplashCenterText">M</span>
                             <img id="simSplashCenterImg" style="width:100%;height:100%;object-fit:cover;border-radius:18px;display:none" alt="">
@@ -2605,7 +2833,7 @@
                     <pre class="p2-code-preview" id="changelogXmlPreview"></pre>
                   </div>
 
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px">
+                  <div class="p2-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px">
                     <button type="button" class="btn btn-secondary btn-sm" id="copyShortDescBtn">Copy Short Desc</button>
                     <button type="button" class="btn btn-secondary btn-sm" id="copyFullDescBtn">Copy Full Desc</button>
                   </div>
@@ -2642,7 +2870,7 @@
                     <input id="pwaStartUrl" class="mono" type="text" value="./index.html">
                   </div>
 
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                  <div class="p2-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
                     <button type="button" class="btn btn-secondary btn-sm" id="downloadManifestBtn">Download manifest.json</button>
                     <button type="button" class="btn btn-secondary btn-sm" id="downloadSwBtn">Download sw.js</button>
                   </div>
@@ -2769,6 +2997,65 @@
     </div>
   </div>
 
+  <!-- STANDALONE CLOUD SYNC & REVISION HISTORY MODAL (RENDER / DIRECT BROWSER MODE) -->
+  <div class="cloud-backdrop" id="cloudSyncModal" role="dialog" aria-modal="true" aria-labelledby="cloudModalTitle">
+    <div class="cloud-modal">
+      <div class="cloud-head">
+        <div class="cloud-head-title">
+          <div class="cloud-head-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+          </div>
+          <div style="min-width:0">
+            <div class="panel-title" id="cloudModalTitle" style="margin:0;font-size:15px">Cloud Sync &amp; Revision History</div>
+            <div style="font-size:11.5px;color:var(--text-secondary)">Cross-device Firebase project slots, automated build/editor checkpoints, diff viewer &amp; rollback.</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="cloudCloseBtn">Close</button>
+      </div>
+
+      <div class="cloud-auth-bar" id="cloudAuthBar">
+        <div class="cloud-auth-user" id="cloudAuthSignedOutInfo">
+          <span style="font-size:12px;color:var(--text-secondary)">Sign in with Google to sync project slots and revision history across devices.</span>
+        </div>
+        <div class="cloud-auth-user" id="cloudAuthUserInfo" style="display:none">
+          <div class="cloud-avatar" id="cloudUserAvatar">U</div>
+          <div style="min-width:0">
+            <div style="font-size:12.5px;font-weight:700;color:var(--text-primary)" id="cloudUserName">Developer</div>
+            <div class="mono" style="font-size:11px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="cloudUserEmail"></div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-primary btn-sm" id="cloudSignInBtn">Sign in with Google</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="cloudSignInRedirectBtn" style="display:none">Sign in via Redirect</button>
+          <input type="text" id="cloudCheckpointNote" placeholder="Optional checkpoint note…" maxlength="120" style="display:none;width:190px;height:32px;font-size:12px">
+          <button type="button" class="btn btn-primary btn-sm" id="cloudSaveCheckpointBtn" style="display:none">Save Cloud Checkpoint</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="cloudSignOutBtn" style="display:none">Sign Out</button>
+        </div>
+      </div>
+
+      <div class="cloud-tabs">
+        <button type="button" class="cloud-tab-btn active" data-cloud-tab="cloud" id="cloudTabSlotsBtn">Cloud Project Slots (0)</button>
+        <button type="button" class="cloud-tab-btn" data-cloud-tab="revisions" id="cloudTabRevisionsBtn">Revision History &amp; Diff (0)</button>
+      </div>
+
+      <div class="cloud-body">
+        <div id="cloudNoticeBox" class="cloud-notice error" style="display:none"></div>
+
+        <div id="cloudSignedOutHero" style="text-align:center;padding:34px 16px;max-width:460px;margin:0 auto">
+          <div class="cloud-head-icon" style="width:46px;height:46px;margin:0 auto 12px">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+          </div>
+          <div style="font-family:var(--font-display);font-size:15px;font-weight:700;margin-bottom:6px">Connect Your Cloud Workspace</div>
+          <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;margin-bottom:16px">Your local projects stay safe in browser IndexedDB. Sign in with Google to sync slots to Firebase Firestore and capture automatic checkpoints on every build and file edit.</div>
+          <button type="button" class="btn btn-primary btn-sm" id="cloudHeroSignInBtn">Sign in with Google</button>
+        </div>
+
+        <div id="cloudSlotsPane" style="display:none"></div>
+        <div id="cloudRevisionsPane" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
 <script>
 (() => {
   'use strict';
@@ -2831,6 +3118,7 @@
   let selectedFiles = [];
   let iconDataUrl = null;
   let originalIconDataUrl = null;
+  let latestRenderedTile = { safeUrl: null, apkTileUrl: null, isFullBleed: false };
   let imageObjectUrl = null;
   let isDragging = false;
   let dragStartX = 0, dragStartY = 0, dragBaseX = 0, dragBaseY = 0, imgX = 0, imgY = 0;
@@ -2971,6 +3259,7 @@
     activateStage('filesCard');
     $('appName').value = 'My App'; $('packageName').value = packageFromName('My App');
     packageWasEdited = false; selectedFiles = []; iconDataUrl = null; originalIconDataUrl = null;
+    latestRenderedTile = { safeUrl: null, apkTileUrl: null, isFullBleed: false };
     iconBackdrop = 'transparent'; applyBackdropPreview();
     $('keystoreFile').value = ''; $('keystorePassword').value = ''; $('releaseBuild').disabled = false; refreshKeystoreStatus();
     $('sourceMode').value = 'files'; $('liveWebsiteUrl').value = ''; $('projectZipUrl').value = '';
@@ -2983,6 +3272,7 @@
     $('avatarImage').style.display = 'none'; $('avatarInitial').style.display = 'block'; $('appAvatar').style.background = '';
     $('homeTileImg').style.display = 'none'; $('homeTileInitial').style.display = 'block'; $('homeTileIcon').style.background = '';
     $('cropImage').style.display = 'none'; $('cropImage').style.width = ''; $('cropImage').style.height = ''; $('cropContainer').classList.add('empty');
+    if ($('maskToggle')) { $('maskToggle').checked = true; $('homeTileIcon').classList.add('mask-on'); }
     applyMaskShape('squircle');
     document.querySelectorAll('#maskShapeGroup .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.mask === 'squircle'));
     hideAiIconNotice();
@@ -3042,9 +3332,29 @@
     filtered.forEach(record => {
       const card = document.createElement('div'); card.className = 'saved-item';
       const top = document.createElement('div'); top.className = 'saved-item-top';
-      const iconBox = document.createElement('div'); iconBox.className = 'saved-item-icon';
-      if (record.iconDataUrl) { const img = document.createElement('img'); img.src = record.iconDataUrl; img.alt = ''; iconBox.appendChild(img); }
-      else iconBox.textContent = (record.appName || 'A').charAt(0).toUpperCase();
+      const iconBox = document.createElement('div');
+      const maskShape = record.iconMaskShape || 'squircle';
+      const maskOn = record.iconMaskOn !== false;
+      iconBox.className = 'saved-item-icon' + (maskOn ? ' mask-on' : '') + ' mask-' + maskShape;
+      if (record.renderedIconDataUrl) {
+        iconBox.style.background = record.iconIsFullBleed ? 'transparent' : '#ffffff';
+        const img = document.createElement('img'); img.src = record.renderedIconDataUrl; img.alt = ''; iconBox.appendChild(img);
+      } else if (record.iconDataUrl) {
+        iconBox.style.background = 'transparent';
+        const img = document.createElement('img'); img.src = record.iconDataUrl; img.alt = ''; iconBox.appendChild(img);
+        renderAdaptiveTileFromDataUrl(record.iconDataUrl, record.iconBackdrop || 'transparent', record.iconTransform || null)
+          .then(tile => {
+            if (!tile || !tile.apkTileUrl) return;
+            record.renderedIconDataUrl = tile.apkTileUrl;
+            record.iconIsFullBleed = tile.isFullBleed;
+            if (img.isConnected) {
+              img.src = tile.apkTileUrl;
+              iconBox.style.background = tile.isFullBleed ? 'transparent' : '#ffffff';
+            }
+          });
+      } else {
+        iconBox.textContent = (record.appName || 'A').charAt(0).toUpperCase();
+      }
       const meta = document.createElement('div'); meta.className = 'saved-item-meta';
       const strong = document.createElement('strong'); strong.textContent = record.appName;
       const pkg = document.createElement('span'); pkg.className = 'saved-item-pkg'; pkg.textContent = record.packageName;
@@ -3086,9 +3396,28 @@
     if (sourceMode === 'live_url' && !isValidHttpsUrl(liveUrl)) { toast('Enter a valid HTTPS website URL before saving.'); return; }
     if (sourceMode === 'zip_url' && !isValidHttpsUrl(zipUrl)) { toast('Enter a valid HTTPS project ZIP URL before saving.'); return; }
     try {
+      let renderedTile = null;
+      const iconTransform = iconDataUrl ? {
+        x: imgX,
+        y: imgY,
+        zoom: Number($('zoomSlider').value) || 1,
+        rotate: Number($('rotateSlider').value) || 0
+      } : null;
+      if (iconDataUrl) {
+        if (latestRenderedTile.apkTileUrl) {
+          renderedTile = latestRenderedTile;
+        } else {
+          renderedTile = await renderAdaptiveTileFromDataUrl(iconDataUrl, iconBackdrop, iconTransform);
+        }
+      }
       const record = {
         id: $('packageName').value.trim(), appName: $('appName').value.trim() || 'My App',
         packageName: $('packageName').value.trim(), iconDataUrl, iconBackdrop,
+        renderedIconDataUrl: renderedTile ? renderedTile.apkTileUrl : null,
+        iconIsFullBleed: renderedTile ? !!renderedTile.isFullBleed : false,
+        iconMaskShape,
+        iconMaskOn: $('maskToggle') ? $('maskToggle').checked : true,
+        iconTransform,
         showStatusBar: $('showStatusBar').checked, appVersion: $('appVersion').value,
         orientation: $('orientation').value, buildTarget: $('buildTarget').value,
         releaseBuild: $('releaseBuild').checked, permissions: getSelectedPermissions(),
@@ -3125,12 +3454,28 @@
       renderFileList(selectedFiles);
       if (selectedFiles.length) inspectSelectedAssets();
       iconBackdrop = record.iconBackdrop || 'transparent'; applyBackdropPreview();
-      if (record.iconDataUrl) { originalIconDataUrl = record.iconDataUrl; showIcon(record.iconDataUrl); }
-      else {
-        iconDataUrl = null; $('avatarImage').style.display = 'none'; $('avatarInitial').style.display = 'block';
-        $('homeTileImg').style.display = 'none'; $('homeTileInitial').style.display = 'block';
+      const restoredMaskShape = record.iconMaskShape || 'squircle';
+      const restoredMaskOn = record.iconMaskOn !== false;
+      if ($('maskToggle')) {
+        $('maskToggle').checked = restoredMaskOn;
+        $('homeTileIcon').classList.toggle('mask-on', restoredMaskOn);
+      }
+      applyMaskShape(restoredMaskShape);
+      document.querySelectorAll('#maskShapeGroup .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.mask === restoredMaskShape));
+      if (record.iconDataUrl) {
+        originalIconDataUrl = record.iconDataUrl;
+        showIcon(record.iconDataUrl, record.iconTransform || null);
+      } else {
+        iconDataUrl = null; originalIconDataUrl = null;
+        latestRenderedTile = { safeUrl: null, apkTileUrl: null, isFullBleed: false };
+        $('avatarImage').style.display = 'none'; $('avatarInitial').style.display = 'block'; $('appAvatar').style.background = '';
+        $('homeTileImg').style.display = 'none'; $('homeTileInitial').style.display = 'block'; $('homeTileIcon').style.background = '';
+        cropImg.style.display = 'none'; cropImg.style.width = ''; cropImg.style.height = ''; cropContainer.classList.add('empty');
+        $('uploadIconBtn').style.display = 'inline-flex'; $('changeIconBtn').style.display = 'none';
+        $('iconControls').style.display = 'none'; $('iconStyleControls').style.display = 'none'; $('iconEmptyHint').style.display = 'block';
       }
       syncSimBars();
+      applySplashSettings();
       updateSidebarAndPreflight();
       toast('Saved project loaded.');
     } catch (error) { toast('Could not open saved project: ' + error.message); }
@@ -3445,6 +3790,7 @@
     { title: '4. Device Simulator', sub: 'Live Phone, Compact & Tablet WebView test', tag: 'Step 4', run: () => { activateView('builderView'); activateStage('previewCard'); } },
     { title: '5. Review & Build APK / AAB', sub: 'Check readiness and compile Android output', tag: 'Step 5', run: () => { activateView('builderView'); activateStage('exportCard'); } },
     { title: 'Saved Projects Library', sub: 'Browse, open, or preview saved apps', tag: 'View', run: () => activateView('projectsView') },
+    { title: 'Cloud Sync & Revision History', sub: 'Sign in with Google, sync slots & inspect diffs', tag: 'Cloud', run: () => { if (window.parent !== window) { window.parent.postMessage({ type: 'forge-shell-open-cloud', tab: 'cloud' }, '*'); } else { openStandaloneCloudModal('cloud'); } } },
     { title: 'Toggle Simulator Dark / Light Mode', sub: 'Switch preview color scheme', tag: 'Action', run: () => $('simThemeBtn').click() },
     { title: 'Load Starter: Arcade Reflex Game', sub: 'Instant responsive touch game template', tag: 'Starter', run: () => { activateView('builderView'); loadStarterTemplate('arcade'); } },
     { title: 'Load Starter: Pocket Habits App', sub: 'Mobile daily tracker starter template', tag: 'Starter', run: () => { activateView('builderView'); loadStarterTemplate('habits'); } },
@@ -3494,6 +3840,8 @@
       e.preventDefault();
       if ($('cmdPaletteBackdrop').classList.contains('open')) closeCommandPalette();
       else openCommandPalette();
+    } else if (e.key === 'Escape' && $('cloudSyncModal')?.classList.contains('open')) {
+      closeStandaloneCloudModal();
     } else if (e.key === 'Escape' && $('cmdPaletteBackdrop').classList.contains('open')) {
       closeCommandPalette();
     }
@@ -3534,11 +3882,20 @@
   let livePreviewRaf = 0;
 
   function revokeImageUrl() { if (imageObjectUrl) URL.revokeObjectURL(imageObjectUrl); imageObjectUrl = null; }
-  function showIcon(dataUrl) {
+  function showIcon(dataUrl, savedTransform = null) {
     revokeImageUrl(); iconDataUrl = dataUrl;
+    latestRenderedTile = { safeUrl: null, apkTileUrl: null, isFullBleed: false };
     cropImg.style.width = ''; cropImg.style.height = '';
-    cropImg.onload = () => initCrop('auto'); cropImg.onerror = () => toast('This image could not be decoded. Try a PNG or JPEG.');
+    let handled = false;
+    const finishLoad = () => {
+      if (handled) return;
+      handled = true;
+      initCrop(savedTransform ? 'saved' : 'auto', savedTransform);
+    };
+    cropImg.onload = finishLoad;
+    cropImg.onerror = () => toast('This image could not be decoded. Try a PNG or JPEG.');
     cropImg.src = dataUrl; cropImg.style.display = 'block'; cropContainer.classList.remove('empty');
+    if (cropImg.complete && cropImg.naturalWidth > 0) queueMicrotask(finishLoad);
     $('uploadIconBtn').style.display = 'none'; $('changeIconBtn').style.display = 'inline-flex';
     $('iconControls').style.display = 'grid'; $('iconStyleControls').style.display = 'grid'; $('iconEmptyHint').style.display = 'none';
     updateSidebarAndPreflight();
@@ -3584,6 +3941,86 @@
     return { width: w, height: h };
   }
 
+  function composeLauncherTile(imgEl, opts = {}) {
+    const width = imgEl.naturalWidth || parseFloat(imgEl.style?.width) || imgEl.width || 0;
+    const height = imgEl.naturalHeight || parseFloat(imgEl.style?.height) || imgEl.height || 0;
+    if (!width || !height) return null;
+    const backdrop = opts.backdrop || 'transparent';
+    const coverScale = Math.max(ICON_UNITS / width, ICON_UNITS / height);
+    const zoom = (typeof opts.zoom === 'number' && opts.zoom > 0) ? opts.zoom : coverScale;
+    const rotateDeg = typeof opts.rotateDeg === 'number' ? opts.rotateDeg : 0;
+    const posX = typeof opts.imgX === 'number' ? opts.imgX : (ICON_UNITS / 2 - width / 2);
+    const posY = typeof opts.imgY === 'number' ? opts.imgY : (ICON_UNITS / 2 - height / 2);
+
+    const S = 112;
+    const safeRaw = Math.floor(S * (66 / Math.SQRT2) / 72);
+    const safeW = safeRaw - (safeRaw % 2);
+    const pad = (S - safeW) / 2;
+
+    const safeCanvas = document.createElement('canvas'); safeCanvas.width = safeW; safeCanvas.height = safeW;
+    const sctx = safeCanvas.getContext('2d', { alpha: true });
+    sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = 'high';
+    if (backdrop.startsWith('solid:')) { sctx.fillStyle = backdrop.slice(6); sctx.fillRect(0, 0, safeW, safeW); }
+    else if (backdrop.startsWith('grad:')) {
+      const [c1, c2] = backdrop.slice(5).split(',');
+      const g = sctx.createLinearGradient(0, 0, safeW, safeW); g.addColorStop(0, c1); g.addColorStop(1, c2);
+      sctx.fillStyle = g; sctx.fillRect(0, 0, safeW, safeW);
+    }
+    const rotation = rotateDeg * Math.PI / 180;
+    const centreX = width / 2 + posX, centreY = height / 2 + posY;
+    const safeScale = safeW / ICON_UNITS;
+    sctx.save();
+    sctx.translate(centreX * safeScale, centreY * safeScale);
+    sctx.rotate(rotation);
+    sctx.scale(zoom * safeScale, zoom * safeScale);
+    sctx.drawImage(imgEl, -width / 2, -height / 2, width, height);
+    sctx.restore();
+
+    const c = document.createElement('canvas'); c.width = S; c.height = S;
+    const ctx = c.getContext('2d', { alpha: true });
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    const cornerCoords = [[0, 0], [safeW - 1, 0], [0, safeW - 1], [safeW - 1, safeW - 1]];
+    const isFullBleed = cornerCoords.every(([x, y]) => sctx.getImageData(x, y, 1, 1).data[3] >= 248);
+    if (isFullBleed) {
+      ctx.drawImage(safeCanvas, 0, 0, 1, 1, 0, 0, pad, pad);
+      ctx.drawImage(safeCanvas, safeW - 1, 0, 1, 1, pad + safeW, 0, pad, pad);
+      ctx.drawImage(safeCanvas, 0, safeW - 1, 1, 1, 0, pad + safeW, pad, pad);
+      ctx.drawImage(safeCanvas, safeW - 1, safeW - 1, 1, 1, pad + safeW, pad + safeW, pad, pad);
+      ctx.drawImage(safeCanvas, 0, 0, safeW, 1, pad, 0, safeW, pad);
+      ctx.drawImage(safeCanvas, 0, safeW - 1, safeW, 1, pad, pad + safeW, safeW, pad);
+      ctx.drawImage(safeCanvas, 0, 0, 1, safeW, 0, pad, pad, safeW);
+      ctx.drawImage(safeCanvas, safeW - 1, 0, 1, safeW, pad + safeW, pad, pad, safeW);
+    }
+    ctx.drawImage(safeCanvas, pad, pad, safeW, safeW);
+
+    return {
+      safeUrl: safeCanvas.toDataURL('image/png'),
+      apkTileUrl: c.toDataURL('image/png'),
+      isFullBleed
+    };
+  }
+
+  function renderAdaptiveTileFromDataUrl(dataUrl, backdrop = 'transparent', transform = null) {
+    return new Promise(resolve => {
+      if (!dataUrl) { resolve(null); return; }
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const tile = composeLauncherTile(img, {
+            backdrop,
+            imgX: transform && typeof transform.x === 'number' ? transform.x : undefined,
+            imgY: transform && typeof transform.y === 'number' ? transform.y : undefined,
+            zoom: transform && typeof transform.zoom === 'number' ? transform.zoom : undefined,
+            rotateDeg: transform && typeof transform.rotate === 'number' ? transform.rotate : 0
+          });
+          resolve(tile);
+        } catch (_) { resolve(null); }
+      };
+      img.onerror = () => resolve(null);
+      img.src = dataUrl;
+    });
+  }
+
   function scheduleLiveTileSync() {
     if (livePreviewRaf) cancelAnimationFrame(livePreviewRaf);
     livePreviewRaf = requestAnimationFrame(renderLiveTileThumbnail);
@@ -3593,53 +4030,22 @@
     const { width, height } = getCropImgSize();
     if (!iconDataUrl || !width || !height) return;
     try {
-      const S = 112;
-      const safeRaw = Math.floor(S * (66 / Math.SQRT2) / 72);
-      const safeW = safeRaw - (safeRaw % 2);
-      const pad = (S - safeW) / 2;
-
-      const safeCanvas = document.createElement('canvas'); safeCanvas.width = safeW; safeCanvas.height = safeW;
-      const sctx = safeCanvas.getContext('2d', { alpha: true });
-      if (iconBackdrop.startsWith('solid:')) { sctx.fillStyle = iconBackdrop.slice(6); sctx.fillRect(0, 0, safeW, safeW); }
-      else if (iconBackdrop.startsWith('grad:')) {
-        const [c1, c2] = iconBackdrop.slice(5).split(',');
-        const g = sctx.createLinearGradient(0, 0, safeW, safeW); g.addColorStop(0, c1); g.addColorStop(1, c2);
-        sctx.fillStyle = g; sctx.fillRect(0, 0, safeW, safeW);
-      }
-      const zoom = Number($('zoomSlider').value), rotation = Number($('rotateSlider').value) * Math.PI / 180;
-      const centreX = width / 2 + imgX, centreY = height / 2 + imgY;
-      const safeScale = safeW / ICON_UNITS;
-      sctx.save();
-      sctx.translate(centreX * safeScale, centreY * safeScale);
-      sctx.rotate(rotation);
-      sctx.scale(zoom * safeScale, zoom * safeScale);
-      sctx.drawImage(cropImg, -width / 2, -height / 2, width, height);
-      sctx.restore();
-
-      const c = document.createElement('canvas'); c.width = S; c.height = S;
-      const ctx = c.getContext('2d', { alpha: true });
-      const cornerCoords = [[0, 0], [safeW - 1, 0], [0, safeW - 1], [safeW - 1, safeW - 1]];
-      const isFullBleed = cornerCoords.every(([x, y]) => sctx.getImageData(x, y, 1, 1).data[3] >= 248);
-      if (isFullBleed) {
-        ctx.drawImage(safeCanvas, 0, 0, 1, 1, 0, 0, pad, pad);
-        ctx.drawImage(safeCanvas, safeW - 1, 0, 1, 1, pad + safeW, 0, pad, pad);
-        ctx.drawImage(safeCanvas, 0, safeW - 1, 1, 1, 0, pad + safeW, pad, pad);
-        ctx.drawImage(safeCanvas, safeW - 1, safeW - 1, 1, 1, pad + safeW, pad + safeW, pad, pad);
-        ctx.drawImage(safeCanvas, 0, 0, safeW, 1, pad, 0, safeW, pad);
-        ctx.drawImage(safeCanvas, 0, safeW - 1, safeW, 1, pad, pad + safeW, safeW, pad);
-        ctx.drawImage(safeCanvas, 0, 0, 1, safeW, 0, pad, pad, safeW);
-        ctx.drawImage(safeCanvas, safeW - 1, 0, 1, safeW, pad + safeW, pad, pad, safeW);
-      }
-      ctx.drawImage(safeCanvas, pad, pad, safeW, safeW);
-
-      const safeUrl = safeCanvas.toDataURL('image/png');
-      const apkTileUrl = c.toDataURL('image/png');
-      $('avatarImage').src = safeUrl; $('avatarImage').style.display = 'block'; $('avatarInitial').style.display = 'none'; $('appAvatar').style.background = 'transparent';
-      $('homeTileImg').src = apkTileUrl; $('homeTileImg').style.display = 'block'; $('homeTileInitial').style.display = 'none'; $('homeTileIcon').style.background = isFullBleed ? 'transparent' : '#ffffff';
+      const tile = composeLauncherTile(cropImg, {
+        backdrop: iconBackdrop,
+        imgX,
+        imgY,
+        zoom: Number($('zoomSlider').value),
+        rotateDeg: Number($('rotateSlider').value)
+      });
+      if (!tile) return;
+      latestRenderedTile = tile;
+      $('avatarImage').src = tile.safeUrl; $('avatarImage').style.display = 'block'; $('avatarInitial').style.display = 'none'; $('appAvatar').style.background = 'transparent';
+      $('homeTileImg').src = tile.apkTileUrl; $('homeTileImg').style.display = 'block'; $('homeTileInitial').style.display = 'none'; $('homeTileIcon').style.background = tile.isFullBleed ? 'transparent' : '#ffffff';
+      applySplashSettings();
     } catch (_) {}
   }
 
-  function initCrop(mode = 'auto') {
+  function initCrop(mode = 'auto', savedTransform = null) {
     const width = cropImg.naturalWidth || 512;
     const height = cropImg.naturalHeight || 512;
     if (!width || !height) return;
@@ -3649,7 +4055,13 @@
     const containScale = Math.min(ICON_UNITS / width, ICON_UNITS / height);
     const coverScale = Math.max(ICON_UNITS / width, ICON_UNITS / height);
     let scale = coverScale;
-    if (mode === 'cover' || mode === 'auto') {
+    let rotateDeg = 0;
+    if (mode === 'saved' && savedTransform && typeof savedTransform === 'object') {
+      if (typeof savedTransform.x === 'number') imgX = savedTransform.x;
+      if (typeof savedTransform.y === 'number') imgY = savedTransform.y;
+      if (typeof savedTransform.zoom === 'number' && savedTransform.zoom > 0) scale = savedTransform.zoom;
+      if (typeof savedTransform.rotate === 'number') rotateDeg = savedTransform.rotate;
+    } else if (mode === 'cover' || mode === 'auto') {
       scale = coverScale;
     } else if (mode === 'contain') {
       scale = containScale;
@@ -3661,15 +4073,16 @@
       scale = coverScale * mode;
     }
     const slider = $('zoomSlider');
-    const minZoom = Math.max(0.001, containScale * 0.25);
-    const maxZoom = Math.max(coverScale * 4, 2);
+    const minZoom = Math.min(scale, Math.max(0.001, containScale * 0.25));
+    const maxZoom = Math.max(scale, coverScale * 4, 2);
     slider.min = String(minZoom);
     slider.max = String(maxZoom);
     slider.step = String(Math.max(0.0001, (maxZoom - minZoom) / 500));
     slider.value = String(Math.max(minZoom, Math.min(maxZoom, scale)));
-    $('rotateSlider').value = 0;
+    $('rotateSlider').value = String(rotateDeg);
     syncCropScale();
     updateCropTransform();
+    renderLiveTileThumbnail();
   }
   function updateCropTransform() {
     const zoom = Number($('zoomSlider').value), rotate = Number($('rotateSlider').value);
@@ -4486,6 +4899,7 @@
   function updatePermissionCount() {
     const n = getSelectedPermissions().length;
     $('permissionCount').textContent = `${n} selected`;
+    if (typeof updatePermissionRiskAudit === 'function') updatePermissionRiskAudit();
     updateSidebarAndPreflight();
   }
   document.querySelectorAll('#permissionGroups input[type=checkbox]').forEach(el => el.addEventListener('change', updatePermissionCount));
@@ -4775,14 +5189,15 @@
     
     // Icon image sync
     const hasIcon = !!iconDataUrl;
+    const splashSrc = (latestRenderedTile && latestRenderedTile.safeUrl) || iconDataUrl;
     if ($('splashMiniImg')) {
       $('splashMiniImg').style.display = hasIcon ? 'block' : 'none';
-      if (hasIcon) $('splashMiniImg').src = iconDataUrl;
+      if (hasIcon) $('splashMiniImg').src = splashSrc;
     }
     if ($('splashMiniInitial')) $('splashMiniInitial').style.display = hasIcon ? 'none' : 'block';
     if ($('simSplashCenterImg')) {
       $('simSplashCenterImg').style.display = hasIcon ? 'block' : 'none';
-      if (hasIcon) $('simSplashCenterImg').src = iconDataUrl;
+      if (hasIcon) $('simSplashCenterImg').src = splashSrc;
     }
     if ($('simSplashCenterText')) $('simSplashCenterText').style.display = hasIcon ? 'none' : 'block';
   }
@@ -4793,7 +5208,8 @@
     if (!overlay || !icon) return;
 
     applySplashSettings();
-    overlay.style.display = 'flex';
+    overlay.style.display = '';
+    overlay.classList.add('is-visible');
     overlay.style.opacity = '1';
     overlay.style.transform = 'scale(1)';
     icon.style.transform = 'scale(0.8)';
@@ -4814,11 +5230,11 @@
         overlay.style.transform = 'scale(1.3)';
         overlay.style.opacity = '0';
       } else if (exitAnim === 'none') {
-        overlay.style.display = 'none';
+        overlay.classList.remove('is-visible');
       } else {
         overlay.style.opacity = '0';
       }
-      setTimeout(() => { overlay.style.display = 'none'; }, 450);
+      setTimeout(() => { overlay.classList.remove('is-visible'); }, 450);
     }, duration);
   }
 
@@ -4828,11 +5244,16 @@
   });
   $('simTestSplashBtn')?.addEventListener('click', playSplashPreviewAnimation);
 
-  $('viewSplashXmlBtn')?.addEventListener('click', () => {
+  $('viewSplashXmlBtn')?.addEventListener('click', async () => {
     const bg = splashBgColor || '#090B10';
     const dur = $('splashDurationSlider')?.value || 800;
     const xml = '<!-- res/values-v31/styles.xml (Android 12+ Splash Screen API) -->\n<resources>\n    <style name="Theme.App.Starting" parent="Theme.SplashScreen">\n        <item name="windowSplashScreenBackground">' + bg + '</item>\n        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>\n        <item name="windowSplashScreenAnimationDuration">' + dur + '</item>\n        <item name="postSplashScreenTheme">@style/Theme.App</item>\n    </style>\n</resources>';
-    alert(xml);
+    try {
+      await navigator.clipboard.writeText(xml);
+      toast('Copied res/values-v31/styles.xml to clipboard!');
+    } catch (_) {
+      toast('Splash XML uses ' + bg + ' · ' + dur + 'ms (clipboard blocked).');
+    }
   });
 
   // Play Store Permission Risk Scorer
@@ -5688,16 +6109,23 @@
   }
 
   async function notifyParentSnapshot(trigger, label) {
-    if (window.parent === window) return;
-    try {
-      const project = await collectCurrentProjectSnapshot();
-      window.parent.postMessage({
-        type: 'forge-studio-snapshot',
-        trigger: trigger || 'manual',
-        label: label || '',
-        project
-      }, '*');
-    } catch (_) {}
+    if (window.parent !== window) {
+      try {
+        const project = await collectCurrentProjectSnapshot();
+        window.parent.postMessage({
+          type: 'forge-studio-snapshot',
+          trigger: trigger || 'manual',
+          label: label || '',
+          project
+        }, '*');
+      } catch (_) {}
+      return;
+    }
+    if (standaloneCloud.user && !standaloneCloud.syncing) {
+      try {
+        await saveStandaloneCloudCheckpoint(trigger || 'manual', label || '');
+      } catch (_) {}
+    }
   }
 
   function loadSnapshotIntoStudio(project) {
@@ -5725,9 +6153,13 @@
       if ($('showStatusBarAndroid')) $('showStatusBarAndroid').checked = showBar;
       if (st.splashBg) {
         splashBgColor = st.splashBg;
-        if ($('splashBgPicker')) $('splashBgPicker').value = st.splashBg;
+        if ($('splashCustomColor')) $('splashCustomColor').value = st.splashBg;
+        document.querySelectorAll('[data-splash-bg]').forEach(b => b.classList.toggle('active', b.dataset.splashBg === st.splashBg));
       }
-      if (st.splashDuration && $('splashDurationSlider')) $('splashDurationSlider').value = String(st.splashDuration);
+      if (st.splashDuration && $('splashDurationSlider')) {
+        $('splashDurationSlider').value = String(st.splashDuration);
+        if ($('splashDurationVal')) $('splashDurationVal').textContent = st.splashDuration + ' ms';
+      }
       if (st.splashExitAnim && $('splashExitAnim')) $('splashExitAnim').value = st.splashExitAnim;
       if (st.deepLinkScheme !== undefined && $('deepLinkScheme')) $('deepLinkScheme').value = st.deepLinkScheme;
       if (st.deepLinkHost !== undefined && $('deepLinkHost')) $('deepLinkHost').value = st.deepLinkHost;
@@ -5772,6 +6204,749 @@
     }
   }
 
+  // ── STANDALONE FIREBASE CLOUD SYNC & REVISION MODAL (RENDER / BROWSER) ──────
+  const IS_STANDALONE_MODE = window.parent === window;
+  const STANDALONE_FIREBASE_CONFIG = {
+    projectId: 'ai-studio-applet-webapp-73e4d',
+    appId: '1:808968115613:web:730f942c3e0be2125a4b74',
+    apiKey: 'AIzaSyD3VVqk_PZV6iFWIsBzQgFdaS_EF_IDIPk',
+    authDomain: 'ai-studio-applet-webapp-73e4d.firebaseapp.com',
+    firestoreDatabaseId: 'ai-studio-forgestudio-4eb78636-8eb2-43d5-bd00-7fdb7cd1e680',
+    storageBucket: 'ai-studio-applet-webapp-73e4d.firebasestorage.app',
+    messagingSenderId: '808968115613'
+  };
+
+  const standaloneCloud = {
+    sdkPromise: null,
+    sdk: null,
+    app: null,
+    auth: null,
+    db: null,
+    provider: null,
+    user: null,
+    unsubProjects: null,
+    projects: [],
+    revisions: [],
+    selectedProjectId: 'com-forgeapps-myapp',
+    selectedRevisionId: null,
+    selectedDiffFile: '',
+    activeTab: 'cloud',
+    loadingRevisions: false,
+    syncing: false,
+    errorMsg: '',
+    needsRedirectFallback: false,
+    activeWorkspaceSnapshot: null
+  };
+
+  function sanitizeCloudProjectId(rawPkg) {
+    const cleaned = String(rawPkg || 'com-forgeapps-myapp')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-zA-Z0-9_\-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 120);
+    return cleaned || 'com-forgeapps-myapp';
+  }
+
+  function sanitizeCloudPackageName(rawPkg) {
+    const trimmed = String(rawPkg || '').trim().toLowerCase();
+    if (/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(trimmed) && trimmed.length <= 128) {
+      return trimmed;
+    }
+    return 'com.forgeapps.myapp';
+  }
+
+  function clampCloudPayload(raw) {
+    const orient = raw.orientation === 'landscape' || raw.orientation === 'auto' ? raw.orientation : 'portrait';
+    const target = raw.buildTarget === 'aab' || raw.buildTarget === 'pwa' ? raw.buildTarget : 'apk';
+    const sourceMode = raw.sourceMode === 'live_url' || raw.sourceMode === 'zip_url' ? raw.sourceMode : 'files';
+    const perms = Array.isArray(raw.permissions)
+      ? raw.permissions.filter(p => typeof p === 'string' && p.length > 0).map(p => p.slice(0, 64)).slice(0, 60)
+      : [];
+    const s = raw.settings || {};
+    const durRaw = Number(s.splashDuration ?? 800);
+    const splashDuration = Number.isFinite(durRaw) ? Math.min(3000, Math.max(200, Math.round(durRaw))) : 800;
+
+    // Must match firestore.rules isValidSettingsMap exact allowed keys
+    const settings = {
+      showStatusBar: s.showStatusBar !== false,
+      splashBg: String(s.splashBg || '#090B10').slice(0, 16),
+      splashDuration,
+      splashExitAnim: String(s.splashExitAnim || 'fade').slice(0, 32),
+      deepLinkScheme: String(s.deepLinkScheme || 'myapp').slice(0, 64),
+      deepLinkHost: String(s.deepLinkHost || 'open').slice(0, 128),
+      deepLinkPath: String(s.deepLinkPath || '/').slice(0, 128),
+      appLinkHost: String(s.appLinkHost || '').slice(0, 128),
+      mixedContent: String(s.mixedContent || 'always_allow').slice(0, 32),
+      hardwareAccelerated: s.hardwareAccelerated !== false,
+      domStorage: s.domStorage !== false,
+      webgl: s.webgl !== false,
+      debugging: s.debugging !== false,
+      listingShort: String(s.listingShort || '').slice(0, 80),
+      listingFull: String(s.listingFull || '').slice(0, 4000),
+      listingNotes: String(s.listingNotes || '').slice(0, 500)
+    };
+
+    const files = [];
+    let runningBytes = 0;
+    if (Array.isArray(raw.files)) {
+      for (const f of raw.files) {
+        if (files.length >= 20) break;
+        if (!f || typeof f.path !== 'string' || typeof f.content !== 'string') continue;
+        const p = f.path.slice(0, 200);
+        if (!p) continue;
+        const content = f.content.slice(0, 180000);
+        if (runningBytes + content.length > 480000) break;
+        runningBytes += content.length;
+        files.push({ path: p, content });
+      }
+    }
+
+    return {
+      appName: (String(raw.appName || 'My App').trim() || 'My App').slice(0, 80),
+      packageName: sanitizeCloudPackageName(raw.packageName || 'com.forgeapps.myapp'),
+      appVersion: (String(raw.appVersion || '1.0.0').trim() || '1.0.0').slice(0, 32),
+      orientation: orient,
+      buildTarget: target,
+      sourceMode,
+      liveUrl: String(raw.liveUrl || '').slice(0, 512),
+      zipUrl: String(raw.zipUrl || '').slice(0, 512),
+      permissions: perms,
+      settings,
+      files
+    };
+  }
+
+  function formatCloudTs(ts) {
+    if (!ts) return 'Just now';
+    try {
+      const d = typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
+      return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    } catch (_) {
+      return 'Recent';
+    }
+  }
+
+  function computeCloudLineDiff(oldText, newText) {
+    const a = String(oldText || '').split('\n').slice(0, 180);
+    const b = String(newText || '').split('\n').slice(0, 180);
+    const m = a.length, n = b.length;
+    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = m - 1; i >= 0; i--) {
+      for (let j = n - 1; j >= 0; j--) {
+        dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+    const out = [];
+    let i = 0, j = 0;
+    while (i < m && j < n) {
+      if (a[i] === b[j]) { out.push({ type: 'same', text: a[i++] }); j++; }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push({ type: 'del', text: a[i++] }); }
+      else { out.push({ type: 'add', text: b[j++] }); }
+    }
+    while (i < m) out.push({ type: 'del', text: a[i++] });
+    while (j < n) out.push({ type: 'add', text: b[j++] });
+    return out;
+  }
+
+  async function ensureStandaloneFirebase() {
+    if (standaloneCloud.sdkPromise) return standaloneCloud.sdkPromise;
+    standaloneCloud.sdkPromise = (async () => {
+      const [appMod, authMod, fsMod] = await Promise.all([
+        import('https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js'),
+        import('https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js')
+      ]);
+      const apps = appMod.getApps();
+      const app = apps.length ? apps[0] : appMod.initializeApp(STANDALONE_FIREBASE_CONFIG);
+      const auth = authMod.getAuth(app);
+      const db = fsMod.getFirestore(app, STANDALONE_FIREBASE_CONFIG.firestoreDatabaseId);
+      const provider = new authMod.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+
+      standaloneCloud.sdk = { appMod, authMod, fsMod };
+      standaloneCloud.app = app;
+      standaloneCloud.auth = auth;
+      standaloneCloud.db = db;
+      standaloneCloud.provider = provider;
+
+      authMod.getRedirectResult(auth).then(res => {
+        if (res && res.user) {
+          ensureStandaloneUserProfile(res.user).catch(() => {});
+          toast('Signed in with Google (' + (res.user.email || 'Cloud Ready') + ')');
+        }
+      }).catch(err => {
+        standaloneCloud.errorMsg = formatCloudAuthError(err);
+        renderStandaloneCloudModal();
+      });
+
+      authMod.onAuthStateChanged(auth, async user => {
+        standaloneCloud.user = user || null;
+        if (standaloneCloud.unsubProjects) {
+          standaloneCloud.unsubProjects();
+          standaloneCloud.unsubProjects = null;
+        }
+        if (user) {
+          standaloneCloud.errorMsg = '';
+          standaloneCloud.needsRedirectFallback = false;
+          ensureStandaloneUserProfile(user).catch(() => {});
+          subscribeStandaloneCloudProjects(user.uid);
+        } else {
+          standaloneCloud.projects = [];
+          standaloneCloud.revisions = [];
+        }
+        updateTopCloudButton();
+        renderStandaloneCloudModal();
+      });
+
+      return standaloneCloud;
+    })().catch(err => {
+      standaloneCloud.sdkPromise = null;
+      throw err;
+    });
+    return standaloneCloud.sdkPromise;
+  }
+
+  function formatCloudAuthError(err) {
+    const code = err?.code || '';
+    const msg = err?.message || String(err || 'Authentication failed');
+    if (code === 'auth/unauthorized-domain') {
+      return `Domain "${location.hostname}" is not yet in Firebase Authorized Domains. Open Firebase Console → Authentication → Settings → Authorized domains and add "${location.hostname}" to sign in from this Render link.`;
+    }
+    if (code === 'auth/popup-blocked') {
+      standaloneCloud.needsRedirectFallback = true;
+      return 'Popup was blocked by your browser. Click "Sign in via Redirect" above or allow popups for this site.';
+    }
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      return 'Google sign-in popup was closed before completing.';
+    }
+    return msg;
+  }
+
+  async function ensureStandaloneUserProfile(user) {
+    const { fsMod } = standaloneCloud.sdk;
+    const ref = fsMod.doc(standaloneCloud.db, 'users', user.uid);
+    const snap = await fsMod.getDoc(ref);
+    if (!snap.exists()) {
+      await fsMod.setDoc(ref, {
+        uid: user.uid,
+        displayName: (user.displayName || 'Forge Developer').slice(0, 120),
+        email: (user.email || '').slice(0, 254),
+        createdAt: fsMod.serverTimestamp(),
+        updatedAt: fsMod.serverTimestamp()
+      });
+    } else {
+      await fsMod.setDoc(ref, {
+        displayName: (user.displayName || 'Forge Developer').slice(0, 120),
+        email: (user.email || '').slice(0, 254),
+        updatedAt: fsMod.serverTimestamp()
+      }, { merge: true });
+    }
+  }
+
+  function subscribeStandaloneCloudProjects(uid) {
+    const { fsMod } = standaloneCloud.sdk;
+    const q = fsMod.query(
+      fsMod.collection(standaloneCloud.db, 'users', uid, 'projects'),
+      fsMod.orderBy('updatedAt', 'desc'),
+      fsMod.limit(25)
+    );
+    standaloneCloud.unsubProjects = fsMod.onSnapshot(q, snapshot => {
+      standaloneCloud.projects = snapshot.docs.map(d => d.data());
+      if (standaloneCloud.projects.length && !standaloneCloud.projects.some(p => p.projectId === standaloneCloud.selectedProjectId)) {
+        standaloneCloud.selectedProjectId = standaloneCloud.projects[0].projectId;
+      }
+      renderStandaloneCloudModal();
+      if ($('cloudSyncModal')?.classList.contains('open') && standaloneCloud.activeTab === 'revisions') {
+        loadStandaloneRevisions(standaloneCloud.selectedProjectId);
+      }
+    }, err => {
+      standaloneCloud.errorMsg = 'Firestore sync error: ' + (err?.message || 'Permission denied');
+      renderStandaloneCloudModal();
+    });
+  }
+
+  async function loadStandaloneRevisions(projectId) {
+    if (!standaloneCloud.user || !standaloneCloud.sdk) return;
+    const cleanPid = sanitizeCloudProjectId(projectId);
+    standaloneCloud.loadingRevisions = true;
+    renderStandaloneCloudModal();
+    try {
+      const { fsMod } = standaloneCloud.sdk;
+      const q = fsMod.query(
+        fsMod.collection(standaloneCloud.db, 'users', standaloneCloud.user.uid, 'projects', cleanPid, 'revisions'),
+        fsMod.orderBy('createdAt', 'desc'),
+        fsMod.limit(30)
+      );
+      const snap = await fsMod.getDocs(q);
+      standaloneCloud.revisions = snap.docs.map(d => d.data());
+      if (standaloneCloud.revisions.length && !standaloneCloud.revisions.some(r => r.revisionId === standaloneCloud.selectedRevisionId)) {
+        standaloneCloud.selectedRevisionId = standaloneCloud.revisions[0].revisionId;
+      }
+    } catch (err) {
+      standaloneCloud.revisions = [];
+      standaloneCloud.errorMsg = err?.message || 'Could not load revision history.';
+    } finally {
+      standaloneCloud.loadingRevisions = false;
+      renderStandaloneCloudModal();
+    }
+  }
+
+  async function saveStandaloneCloudCheckpoint(trigger, customLabel) {
+    if (!standaloneCloud.user) return;
+    await ensureStandaloneFirebase();
+    const { fsMod } = standaloneCloud.sdk;
+    standaloneCloud.syncing = true;
+    renderStandaloneCloudModal();
+    try {
+      const raw = await collectCurrentProjectSnapshot();
+      const payload = clampCloudPayload(raw);
+      const projectId = sanitizeCloudProjectId(payload.packageName);
+      const revisionId = 'rev-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+      const projRef = fsMod.doc(standaloneCloud.db, 'users', standaloneCloud.user.uid, 'projects', projectId);
+      const revRef = fsMod.doc(standaloneCloud.db, 'users', standaloneCloud.user.uid, 'projects', projectId, 'revisions', revisionId);
+      const label = (
+        customLabel ||
+        `${trigger === 'build' ? 'Build' : trigger === 'code_edit' ? 'Code Edit' : trigger === 'rollback' ? 'Rollback' : 'Checkpoint'} · v${payload.appVersion}`
+      ).slice(0, 160);
+
+      const existingSnap = await fsMod.getDoc(projRef);
+      const batch = fsMod.writeBatch(standaloneCloud.db);
+      if (!existingSnap.exists()) {
+        batch.set(projRef, {
+          ownerId: standaloneCloud.user.uid,
+          projectId,
+          ...payload,
+          revisionCount: 1,
+          lastTrigger: trigger,
+          createdAt: fsMod.serverTimestamp(),
+          updatedAt: fsMod.serverTimestamp()
+        });
+      } else {
+        batch.update(projRef, {
+          ...payload,
+          revisionCount: fsMod.increment(1),
+          lastTrigger: trigger,
+          updatedAt: fsMod.serverTimestamp()
+        });
+      }
+      batch.set(revRef, {
+        ownerId: standaloneCloud.user.uid,
+        projectId,
+        revisionId,
+        trigger,
+        label,
+        ...payload,
+        createdAt: fsMod.serverTimestamp()
+      });
+      await batch.commit();
+      standaloneCloud.selectedProjectId = projectId;
+      standaloneCloud.selectedRevisionId = revisionId;
+      standaloneCloud.errorMsg = '';
+      if ($('cloudSyncModal')?.classList.contains('open')) {
+        await loadStandaloneRevisions(projectId);
+      }
+      return { projectId, revisionId };
+    } catch (err) {
+      standaloneCloud.errorMsg = 'Cloud save failed: ' + (err?.message || 'Check permissions');
+      throw err;
+    } finally {
+      standaloneCloud.syncing = false;
+      renderStandaloneCloudModal();
+    }
+  }
+
+  async function deleteStandaloneCloudProject(projectId) {
+    if (!standaloneCloud.user || !standaloneCloud.sdk) return;
+    const cleanPid = sanitizeCloudProjectId(projectId);
+    const { fsMod } = standaloneCloud.sdk;
+    const q = fsMod.query(
+      fsMod.collection(standaloneCloud.db, 'users', standaloneCloud.user.uid, 'projects', cleanPid, 'revisions'),
+      fsMod.limit(50)
+    );
+    const snap = await fsMod.getDocs(q);
+    const batch = fsMod.writeBatch(standaloneCloud.db);
+    snap.docs.forEach(d => batch.delete(d.ref));
+    batch.delete(fsMod.doc(standaloneCloud.db, 'users', standaloneCloud.user.uid, 'projects', cleanPid));
+    await batch.commit();
+    if (standaloneCloud.selectedProjectId === cleanPid) standaloneCloud.revisions = [];
+    toast('Deleted cloud project slot.');
+  }
+
+  function updateTopCloudButton() {
+    const btn = $('topCloudBtn');
+    const dot = $('topCloudDot');
+    const lbl = $('topCloudLabel');
+    if (!btn) return;
+    btn.style.display = IS_STANDALONE_MODE ? 'inline-flex' : 'none';
+    if (!IS_STANDALONE_MODE) return;
+    if (standaloneCloud.user) {
+      if (dot) dot.classList.add('online');
+      const shortName = (standaloneCloud.user.displayName || standaloneCloud.user.email || 'Account').split(/[\s@]/)[0];
+      if (lbl) lbl.textContent = 'Cloud · ' + shortName;
+    } else {
+      if (dot) dot.classList.remove('online');
+      if (lbl) lbl.textContent = 'Cloud Sign In';
+    }
+  }
+
+  async function openStandaloneCloudModal(initialTab) {
+    standaloneCloud.activeTab = initialTab || 'cloud';
+    standaloneCloud.errorMsg = '';
+    standaloneCloud.selectedProjectId = sanitizeCloudProjectId($('packageName')?.value || 'com.forgeapps.myapp');
+    standaloneCloud.activeWorkspaceSnapshot = await collectCurrentProjectSnapshot();
+    $('cloudSyncModal')?.classList.add('open');
+    renderStandaloneCloudModal();
+    try {
+      await ensureStandaloneFirebase();
+      if (standaloneCloud.user && standaloneCloud.activeTab === 'revisions') {
+        await loadStandaloneRevisions(standaloneCloud.selectedProjectId);
+      }
+    } catch (err) {
+      standaloneCloud.errorMsg = 'Could not load Firebase SDK: ' + (err?.message || 'Check network');
+      renderStandaloneCloudModal();
+    }
+  }
+
+  function closeStandaloneCloudModal() {
+    $('cloudSyncModal')?.classList.remove('open');
+  }
+
+  function exportStandaloneRevisionArchive(rev) {
+    const archive = {
+      format: 'forge-studio-revision-archive-v1',
+      exportedAt: new Date().toISOString(),
+      projectId: rev.projectId,
+      revisionId: rev.revisionId,
+      trigger: rev.trigger,
+      label: rev.label,
+      snapshot: {
+        appName: rev.appName,
+        packageName: rev.packageName,
+        appVersion: rev.appVersion,
+        orientation: rev.orientation,
+        buildTarget: rev.buildTarget,
+        sourceMode: rev.sourceMode,
+        liveUrl: rev.liveUrl,
+        zipUrl: rev.zipUrl,
+        permissions: rev.permissions,
+        settings: rev.settings,
+        files: rev.files
+      }
+    };
+    const tsSlug = new Date().toISOString().replace(/[:.]/g, '-');
+    downloadTextFile(`${rev.projectId}-${rev.revisionId}-${tsSlug}.forge-archive.json`, JSON.stringify(archive, null, 2), 'application/json');
+  }
+
+  function renderStandaloneCloudModal() {
+    const modal = $('cloudSyncModal');
+    if (!modal || !modal.classList.contains('open')) return;
+
+    const u = standaloneCloud.user;
+    if ($('cloudAuthSignedOutInfo')) $('cloudAuthSignedOutInfo').style.display = u ? 'none' : 'flex';
+    if ($('cloudAuthUserInfo')) $('cloudAuthUserInfo').style.display = u ? 'flex' : 'none';
+    if ($('cloudSignInBtn')) $('cloudSignInBtn').style.display = u ? 'none' : 'inline-flex';
+    if ($('cloudSignInRedirectBtn')) $('cloudSignInRedirectBtn').style.display = (!u && standaloneCloud.needsRedirectFallback) ? 'inline-flex' : 'none';
+    if ($('cloudCheckpointNote')) $('cloudCheckpointNote').style.display = u ? 'inline-block' : 'none';
+    if ($('cloudSaveCheckpointBtn')) {
+      $('cloudSaveCheckpointBtn').style.display = u ? 'inline-flex' : 'none';
+      $('cloudSaveCheckpointBtn').disabled = standaloneCloud.syncing;
+      $('cloudSaveCheckpointBtn').textContent = standaloneCloud.syncing ? 'Syncing…' : 'Save Cloud Checkpoint';
+    }
+    if ($('cloudSignOutBtn')) $('cloudSignOutBtn').style.display = u ? 'inline-flex' : 'none';
+
+    if (u) {
+      if ($('cloudUserAvatar')) $('cloudUserAvatar').textContent = (u.displayName || u.email || 'U').slice(0, 1).toUpperCase();
+      if ($('cloudUserName')) $('cloudUserName').textContent = u.displayName || 'Developer Account';
+      if ($('cloudUserEmail')) $('cloudUserEmail').textContent = u.email || '';
+    }
+
+    if ($('cloudTabSlotsBtn')) {
+      $('cloudTabSlotsBtn').textContent = `Cloud Project Slots (${standaloneCloud.projects.length})`;
+      $('cloudTabSlotsBtn').classList.toggle('active', standaloneCloud.activeTab === 'cloud');
+    }
+    if ($('cloudTabRevisionsBtn')) {
+      $('cloudTabRevisionsBtn').textContent = `Revision History & Diff (${standaloneCloud.revisions.length})`;
+      $('cloudTabRevisionsBtn').classList.toggle('active', standaloneCloud.activeTab === 'revisions');
+    }
+
+    const notice = $('cloudNoticeBox');
+    if (notice) {
+      if (standaloneCloud.errorMsg) {
+        notice.style.display = 'block';
+        notice.textContent = standaloneCloud.errorMsg;
+      } else {
+        notice.style.display = 'none';
+        notice.textContent = '';
+      }
+    }
+
+    if ($('cloudSignedOutHero')) $('cloudSignedOutHero').style.display = u ? 'none' : 'block';
+    const slotsPane = $('cloudSlotsPane');
+    const revsPane = $('cloudRevisionsPane');
+    if (!slotsPane || !revsPane) return;
+
+    if (!u) {
+      slotsPane.style.display = 'none';
+      revsPane.style.display = 'none';
+      return;
+    }
+
+    slotsPane.style.display = standaloneCloud.activeTab === 'cloud' ? 'block' : 'none';
+    revsPane.style.display = standaloneCloud.activeTab === 'revisions' ? 'block' : 'none';
+
+    // Render Cloud Project Slots
+    slotsPane.replaceChildren();
+    if (standaloneCloud.projects.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-files';
+      empty.style.border = '1px dashed var(--border-strong)';
+      empty.style.borderRadius = '12px';
+      empty.textContent = 'No cloud project slots saved yet. Click "Save Cloud Checkpoint" above or build/edit a project to create your first synced slot.';
+      slotsPane.appendChild(empty);
+    } else {
+      const grid = document.createElement('div');
+      grid.className = 'cloud-slots-grid';
+      standaloneCloud.projects.forEach(proj => {
+        const card = document.createElement('div');
+        card.className = 'cloud-slot-card' + (proj.projectId === standaloneCloud.selectedProjectId ? ' active' : '');
+
+        const top = document.createElement('div');
+        const titleRow = document.createElement('div');
+        titleRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap';
+        const title = document.createElement('strong');
+        title.style.cssText = 'font-family:var(--font-display);font-size:14px;color:var(--text-primary)';
+        title.textContent = proj.appName || 'My App';
+        const tag = document.createElement('span');
+        tag.className = 'saved-target-tag';
+        tag.textContent = String(proj.buildTarget || 'apk').toUpperCase();
+        titleRow.append(title, tag);
+
+        const pkgLine = document.createElement('div');
+        pkgLine.className = 'mono';
+        pkgLine.style.cssText = 'font-size:11px;color:#a5b4fc;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+        pkgLine.textContent = `${proj.packageName || ''} · v${proj.appVersion || '1.0.0'}`;
+
+        const metaLine = document.createElement('div');
+        metaLine.style.cssText = 'font-size:11.5px;color:var(--text-muted);margin-top:4px';
+        const fc = Array.isArray(proj.files) ? proj.files.length : 0;
+        metaLine.textContent = `${fc} file${fc === 1 ? '' : 's'} · ${proj.revisionCount || 1} checkpoint${proj.revisionCount === 1 ? '' : 's'} · ${formatCloudTs(proj.updatedAt)}`;
+
+        top.append(titleRow, pkgLine, metaLine);
+
+        const actions = document.createElement('div');
+        actions.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border-hairline)';
+
+        const loadBtn = document.createElement('button');
+        loadBtn.type = 'button';
+        loadBtn.className = 'btn btn-primary btn-sm';
+        loadBtn.style.flex = '1';
+        loadBtn.textContent = 'Load into Studio';
+        loadBtn.addEventListener('click', () => {
+          loadSnapshotIntoStudio(proj);
+          standaloneCloud.selectedProjectId = proj.projectId;
+          closeStandaloneCloudModal();
+        });
+
+        const histBtn = document.createElement('button');
+        histBtn.type = 'button';
+        histBtn.className = 'btn btn-secondary btn-sm';
+        histBtn.textContent = 'History';
+        histBtn.addEventListener('click', () => {
+          standaloneCloud.selectedProjectId = proj.projectId;
+          standaloneCloud.activeTab = 'revisions';
+          loadStandaloneRevisions(proj.projectId);
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-ghost btn-sm';
+        delBtn.style.color = 'var(--crimson)';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', () => deleteStandaloneCloudProject(proj.projectId));
+
+        actions.append(loadBtn, histBtn, delBtn);
+        card.append(top, actions);
+        grid.appendChild(card);
+      });
+      slotsPane.appendChild(grid);
+    }
+
+    // Render Revision History & Diff
+    revsPane.replaceChildren();
+    const layout = document.createElement('div');
+    layout.className = 'cloud-rev-layout';
+
+    const leftCol = document.createElement('div');
+    const leftHead = document.createElement('div');
+    leftHead.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap';
+    const leftLbl = document.createElement('span');
+    leftLbl.className = 'fingerprint-label';
+    leftLbl.textContent = `Checkpoints (${standaloneCloud.selectedProjectId})`;
+    leftHead.appendChild(leftLbl);
+
+    if (standaloneCloud.projects.length > 1) {
+      const sel = document.createElement('select');
+      sel.className = 'forge-select';
+      sel.style.cssText = 'width:auto;height:28px;font-size:11px;padding:0 8px';
+      standaloneCloud.projects.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.projectId;
+        opt.textContent = p.appName || p.projectId;
+        if (p.projectId === standaloneCloud.selectedProjectId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      sel.addEventListener('change', e => {
+        standaloneCloud.selectedProjectId = e.target.value;
+        loadStandaloneRevisions(standaloneCloud.selectedProjectId);
+      });
+      leftHead.appendChild(sel);
+    }
+    leftCol.appendChild(leftHead);
+
+    const revList = document.createElement('div');
+    revList.className = 'cloud-rev-list';
+    if (standaloneCloud.loadingRevisions) {
+      const loading = document.createElement('div');
+      loading.className = 'empty-files';
+      loading.textContent = 'Loading checkpoints…';
+      revList.appendChild(loading);
+    } else if (standaloneCloud.revisions.length === 0) {
+      const none = document.createElement('div');
+      none.className = 'empty-files';
+      none.textContent = 'No checkpoints yet for this slot. Click "Save Cloud Checkpoint" or build/edit your project.';
+      revList.appendChild(none);
+    } else {
+      standaloneCloud.revisions.forEach(rev => {
+        const item = document.createElement('div');
+        item.className = 'cloud-slot-card' + (rev.revisionId === standaloneCloud.selectedRevisionId ? ' active' : '');
+        item.style.cursor = 'pointer';
+        item.style.padding = '10px 12px';
+        item.style.gap = '6px';
+        item.addEventListener('click', () => {
+          standaloneCloud.selectedRevisionId = rev.revisionId;
+          renderStandaloneCloudModal();
+        });
+
+        const row1 = document.createElement('div');
+        row1.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px';
+        const trig = document.createElement('span');
+        trig.className = 'saved-target-tag';
+        trig.textContent = String(rev.trigger || 'manual').replace('_', ' ').toUpperCase();
+        const ts = document.createElement('span');
+        ts.className = 'mono';
+        ts.style.cssText = 'font-size:10.5px;color:var(--text-muted)';
+        ts.textContent = formatCloudTs(rev.createdAt);
+        row1.append(trig, ts);
+
+        const lbl = document.createElement('div');
+        lbl.style.cssText = 'font-size:12px;font-weight:600;color:var(--text-primary)';
+        lbl.textContent = rev.label || 'Checkpoint';
+
+        const sub = document.createElement('div');
+        sub.className = 'mono';
+        sub.style.cssText = 'font-size:10.5px;color:var(--text-muted)';
+        const rfCount = Array.isArray(rev.files) ? rev.files.length : 0;
+        sub.textContent = `${rfCount} file${rfCount === 1 ? '' : 's'} · v${rev.appVersion || '1.0.0'} · ${String(rev.buildTarget || 'apk').toUpperCase()}`;
+
+        const btns = document.createElement('div');
+        btns.style.cssText = 'display:flex;gap:6px;padding-top:4px';
+        const rb = document.createElement('button');
+        rb.type = 'button';
+        rb.className = 'btn btn-primary btn-sm';
+        rb.style.flex = '1';
+        rb.textContent = 'Rollback';
+        rb.addEventListener('click', async ev => {
+          ev.stopPropagation();
+          loadSnapshotIntoStudio(rev);
+          closeStandaloneCloudModal();
+          try {
+            await saveStandaloneCloudCheckpoint('rollback', `Rollback to ${rev.label}`);
+          } catch (_) {}
+        });
+
+        const ar = document.createElement('button');
+        ar.type = 'button';
+        ar.className = 'btn btn-secondary btn-sm';
+        ar.textContent = 'Archive';
+        ar.addEventListener('click', ev => {
+          ev.stopPropagation();
+          exportStandaloneRevisionArchive(rev);
+        });
+        btns.append(rb, ar);
+        item.append(row1, lbl, sub, btns);
+        revList.appendChild(item);
+      });
+    }
+    leftCol.appendChild(revList);
+
+    const rightCol = document.createElement('div');
+    rightCol.className = 'cloud-rev-diff';
+    const activeRev = standaloneCloud.revisions.find(r => r.revisionId === standaloneCloud.selectedRevisionId) || standaloneCloud.revisions[0] || null;
+    const curSnap = standaloneCloud.activeWorkspaceSnapshot || { files: [] };
+
+    const fileSet = new Set();
+    (activeRev?.files || []).forEach(f => fileSet.add(f.path));
+    (curSnap.files || []).forEach(f => fileSet.add(f.path));
+    const diffFiles = Array.from(fileSet);
+    if (diffFiles.length && !diffFiles.includes(standaloneCloud.selectedDiffFile)) {
+      standaloneCloud.selectedDiffFile = diffFiles[0];
+    }
+
+    const diffHead = document.createElement('div');
+    diffHead.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap';
+    const diffTitle = document.createElement('strong');
+    diffTitle.style.cssText = 'font-family:var(--font-display);font-size:12.5px';
+    diffTitle.textContent = 'Diff vs. Active Workspace';
+    diffHead.appendChild(diffTitle);
+
+    if (diffFiles.length) {
+      const fSel = document.createElement('select');
+      fSel.className = 'forge-select';
+      fSel.style.cssText = 'width:auto;height:28px;font-size:11px;font-family:var(--font-mono);padding:0 8px';
+      diffFiles.forEach(fn => {
+        const opt = document.createElement('option');
+        opt.value = fn;
+        opt.textContent = fn;
+        if (fn === standaloneCloud.selectedDiffFile) opt.selected = true;
+        fSel.appendChild(opt);
+      });
+      fSel.addEventListener('change', e => {
+        standaloneCloud.selectedDiffFile = e.target.value;
+        renderStandaloneCloudModal();
+      });
+      diffHead.appendChild(fSel);
+    }
+    rightCol.appendChild(diffHead);
+
+    if (!activeRev) {
+      const noRev = document.createElement('div');
+      noRev.className = 'empty-files';
+      noRev.textContent = 'Select a checkpoint on the left to inspect configuration & code diffs.';
+      rightCol.appendChild(noRev);
+    } else {
+      const revText = (activeRev.files || []).find(f => f.path === standaloneCloud.selectedDiffFile)?.content || '';
+      const curText = (curSnap.files || []).find(f => f.path === standaloneCloud.selectedDiffFile)?.content || '';
+      const lines = computeCloudLineDiff(revText, curText).slice(0, 140);
+      const pre = document.createElement('pre');
+      pre.className = 'cloud-diff-pre';
+      if (!lines.length) {
+        pre.textContent = 'No text files in this comparison.';
+      } else {
+        lines.forEach(ln => {
+          const d = document.createElement('div');
+          d.className = 'cloud-diff-line ' + ln.type;
+          d.textContent = (ln.type === 'add' ? '+ ' : ln.type === 'del' ? '- ' : '  ') + ln.text;
+          pre.appendChild(d);
+        });
+      }
+      rightCol.appendChild(pre);
+    }
+
+    layout.append(leftCol, rightCol);
+    revsPane.appendChild(layout);
+  }
+
   $('localStorageSlotBtn')?.addEventListener('click', () => {
     $('localStorageSlotBtn').classList.add('active');
     $('cloudStorageSlotBtn')?.classList.remove('active');
@@ -5779,8 +6954,70 @@
   $('cloudStorageSlotBtn')?.addEventListener('click', () => {
     if (window.parent !== window) {
       window.parent.postMessage({ type: 'forge-shell-open-cloud', tab: 'cloud' }, '*');
+    } else {
+      openStandaloneCloudModal('cloud');
     }
   });
+  $('topCloudBtn')?.addEventListener('click', () => openStandaloneCloudModal('cloud'));
+  $('cloudCloseBtn')?.addEventListener('click', closeStandaloneCloudModal);
+  $('cloudSyncModal')?.addEventListener('click', e => {
+    if (e.target === $('cloudSyncModal')) closeStandaloneCloudModal();
+  });
+  document.querySelectorAll('[data-cloud-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      standaloneCloud.activeTab = btn.dataset.cloudTab;
+      renderStandaloneCloudModal();
+      if (standaloneCloud.activeTab === 'revisions' && standaloneCloud.user) {
+        loadStandaloneRevisions(standaloneCloud.selectedProjectId);
+      }
+    });
+  });
+
+  async function handleStandaloneGoogleSignIn(useRedirect) {
+    standaloneCloud.errorMsg = '';
+    renderStandaloneCloudModal();
+    try {
+      await ensureStandaloneFirebase();
+      const { authMod } = standaloneCloud.sdk;
+      if (useRedirect) {
+        await authMod.signInWithRedirect(standaloneCloud.auth, standaloneCloud.provider);
+        return;
+      }
+      const cred = await authMod.signInWithPopup(standaloneCloud.auth, standaloneCloud.provider);
+      if (cred?.user) {
+        await ensureStandaloneUserProfile(cred.user);
+        toast('Signed in with Google (' + (cred.user.email || 'Cloud Ready') + ')');
+      }
+    } catch (err) {
+      standaloneCloud.errorMsg = formatCloudAuthError(err);
+      renderStandaloneCloudModal();
+    }
+  }
+
+  $('cloudSignInBtn')?.addEventListener('click', () => handleStandaloneGoogleSignIn(false));
+  $('cloudHeroSignInBtn')?.addEventListener('click', () => handleStandaloneGoogleSignIn(false));
+  $('cloudSignInRedirectBtn')?.addEventListener('click', () => handleStandaloneGoogleSignIn(true));
+  $('cloudSignOutBtn')?.addEventListener('click', async () => {
+    try {
+      if (standaloneCloud.sdk && standaloneCloud.auth) {
+        await standaloneCloud.sdk.authMod.signOut(standaloneCloud.auth);
+        toast('Signed out of Cloud Sync.');
+      }
+    } catch (_) {}
+  });
+  $('cloudSaveCheckpointBtn')?.addEventListener('click', async () => {
+    const note = ($('cloudCheckpointNote')?.value || '').trim();
+    try {
+      await saveStandaloneCloudCheckpoint('manual', note || undefined);
+      if ($('cloudCheckpointNote')) $('cloudCheckpointNote').value = '';
+      toast('Saved cloud checkpoint & revision snapshot.');
+    } catch (_) {}
+  });
+
+  if (IS_STANDALONE_MODE) {
+    updateTopCloudButton();
+    ensureStandaloneFirebase().catch(() => {});
+  }
 
   // Sync postMessages with outer React Shell
   window.addEventListener('message', async ev => {
