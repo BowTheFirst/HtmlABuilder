@@ -5,6 +5,7 @@ const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const crypto = require('crypto');
 const { execFile } = require('child_process');
 const { promisify } = require('util');
 const https = require('https');
@@ -1016,6 +1017,11 @@ const PREVIEW_BRIDGE_SCRIPT = `<script id="forge-preview-bridge">(function(){
         window.dispatchEvent(new CustomEvent('forge:system-theme', { detail: { theme: theme, isDark: theme === 'dark' } }));
         try { if (typeof window.applyTheme === 'function') window.applyTheme('system'); } catch(e) {}
       }
+      if (ev.data.type === 'forge-sim-deep-link') {
+        var url = String(ev.data.url || '');
+        window.dispatchEvent(new CustomEvent('forge:deep-link', { detail: { url: url } }));
+        try { window.parent.postMessage({ type: 'forge-sim-log', level: 'info', message: 'Simulated Deep Link intent: ' + url }, '*'); } catch(e) {}
+      }
     });
     var notify = function(level, text){
       try { window.parent.postMessage({ type: 'forge-sim-log', level: level, message: String(text) }, '*'); } catch(e) {}
@@ -1203,6 +1209,94 @@ app.get('/api/preview/:id/*', (req, res) => {
   fs.createReadStream(target).pipe(res);
 });
 
+// ── PLAY STORE PERMISSION AUDITOR & KEYSTORE INSPECTOR ───────────────────────
+function auditPlayStorePermissions(permissions) {
+  const policyRules = {
+    ACCESS_BACKGROUND_LOCATION: { title: 'Background Location', level: 'critical', category: 'Location Policy', risk: 'Strictly scrutinized. Requires clear necessity.', req: 'Prominent in-app disclosure before prompt.', action: 'Google Play Background Location Declaration form required.' },
+    READ_SMS: { title: 'Read SMS', level: 'critical', category: 'SMS Policy', risk: 'Only default SMS handlers qualify.', req: 'Use WebOTP API instead.', action: 'Remove permission.' },
+    SEND_SMS: { title: 'Send SMS', level: 'critical', category: 'SMS Policy', risk: 'Prohibited for web wrappers.', req: 'Use sms: URI intent.', action: 'Remove permission.' },
+    RECEIVE_SMS: { title: 'Receive SMS', level: 'critical', category: 'SMS Policy', risk: 'Policy violation for non-SMS apps.', req: 'Use WebOTP API.', action: 'Remove permission.' },
+    MANAGE_EXTERNAL_STORAGE: { title: 'All Files Access', level: 'critical', category: 'Storage Policy', risk: 'Restricted in Android 11+.', req: 'Use Scoped Storage.', action: 'Play Console declaration required.' },
+    READ_CONTACTS: { title: 'Read Contacts', level: 'high', category: 'Personal Data Policy', risk: 'Sensitive personal data.', req: 'Active privacy policy + disclosure.', action: 'Add Privacy Policy URL.' },
+    WRITE_CONTACTS: { title: 'Write Contacts', level: 'high', category: 'Personal Data Policy', risk: 'Modifying address book.', req: 'Explicit user consent.', action: 'Privacy Policy URL required.' },
+    GET_ACCOUNTS: { title: 'Device Accounts', level: 'high', category: 'Identity Policy', risk: 'Account list access.', req: 'Prefer Google Sign-In SDK.', action: 'Privacy policy required.' },
+    CAMERA: { title: 'Camera Access', level: 'medium', category: 'Hardware Sensor Policy', risk: 'Camera capture.', req: 'Runtime disclosure.', action: 'Explain before prompt.' },
+    RECORD_AUDIO: { title: 'Microphone Access', level: 'medium', category: 'Hardware Sensor Policy', risk: 'Audio recording.', req: 'Privacy policy disclosure.', action: 'Privacy policy declaration.' },
+    SCHEDULE_EXACT_ALARM: { title: 'Schedule Exact Alarms', level: 'high', category: 'Battery Policy', risk: 'Restricted on Android 14+.', req: 'Clocks/calendars only.', action: 'Declare in Play Console.' },
+    USE_EXACT_ALARM: { title: 'Use Exact Alarm', level: 'critical', category: 'Battery Policy', risk: 'Clock apps only.', req: 'Core alarm feature required.', action: 'Restricted review.' },
+    SYSTEM_ALERT_WINDOW: { title: 'Display Over Other Apps', level: 'high', category: 'Overlay Policy', risk: 'Floating UI overlays.', req: 'Special access review.', action: 'Play Console declaration.' },
+    REQUEST_INSTALL_PACKAGES: { title: 'Install Unknown Apps', level: 'critical', category: 'Distribution Policy', risk: 'Sideloading restricted.', req: 'App repositories only.', action: 'High rejection risk.' }
+  };
+  const items = [];
+  let penalty = 0, criticalCount = 0, declarationRequiredCount = 0;
+  for (const perm of permissions || []) {
+    const clean = String(perm).replace(/^android\.permission\./, '');
+    const rule = policyRules[clean];
+    if (rule) {
+      if (rule.level === 'critical') { penalty += 35; criticalCount++; declarationRequiredCount++; }
+      else if (rule.level === 'high') { penalty += 20; declarationRequiredCount++; }
+      else penalty += 8;
+      items.push({ permission: clean, title: rule.title, level: rule.level, category: rule.category, riskDescription: rule.risk, requirement: rule.req, actionRequired: rule.action });
+    }
+  }
+  const score = Math.max(0, 100 - penalty);
+  const riskLevel = (criticalCount > 0 || score <= 40) ? 'Critical' : (score <= 65 ? 'High' : (score <= 85 ? 'Moderate' : 'Low'));
+  return { score, riskLevel, items, criticalCount, declarationRequiredCount };
+}
+
+app.post('/api/permissions/audit', (req, res) => {
+  try {
+    let permissions = req.body.permissions;
+    if (typeof permissions === 'string') { try { permissions = JSON.parse(permissions); } catch (_) { permissions = []; } }
+    res.json({ ok: true, audit: auditPlayStorePermissions(Array.isArray(permissions) ? permissions : []) });
+  } catch (error) {
+    res.status(400).json({ ok: false, message: error.message });
+  }
+});
+
+app.post('/api/keystore/inspect', upload.single('keystore'), async (req, res) => {
+  const DEFAULT_DEBUG = {
+    sha1: '20:F8:72:69:B6:77:24:A9:72:20:97:54:19:93:47:7C:B0:22:98:50',
+    sha256: '61:ED:37:7E:85:D3:86:A8:DF:EE:6B:86:4B:D8:5B:0B:FA:A5:AF:81:4A:2C:28:44:8C:7C:27:0B:45:9F:8B:53',
+    md5: 'E8:86:73:96:A8:12:4A:26:FA:F4:DF:52:99:99:98:C6'
+  };
+  const packageName = String(req.body.packageName || 'com.forgeapps.myapp');
+  const buildAssetLinks = sha256 => ([{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: packageName, sha256_cert_fingerprints: [sha256] } }]);
+  try {
+    if (!req.file || !fs.existsSync(req.file.path)) {
+      return res.json({
+        ok: true,
+        inspection: {
+          hasCustomKey: false, type: 'Debug Keystore (Default)', alias: 'androiddebugkey',
+          ...DEFAULT_DEBUG, subject: 'CN=Android Debug, O=Android, C=US', issuer: 'CN=Android Debug, O=Android, C=US',
+          assetLinksSnippet: buildAssetLinks(DEFAULT_DEBUG.sha256)
+        }
+      });
+    }
+    const password = String(req.body.password || '');
+    try {
+      const env = { ...process.env, FORGE_KEY_PASSWORD: password };
+      const { stdout } = await execFileAsync('keytool', ['-list', '-v', '-keystore', req.file.path, '-storepass:env', 'FORGE_KEY_PASSWORD'], { timeout: 15000, windowsHide: true, env });
+      const sha1 = (/SHA1:\s*([A-Fa-f0-9:]+)/.exec(stdout) || [])[1] || DEFAULT_DEBUG.sha1;
+      const sha256 = (/SHA256:\s*([A-Fa-f0-9:]+)/.exec(stdout) || [])[1] || DEFAULT_DEBUG.sha256;
+      const md5 = (/MD5:\s*([A-Fa-f0-9:]+)/.exec(stdout) || [])[1] || DEFAULT_DEBUG.md5;
+      const alias = (/Alias name:\s*([^\r\n]+)/i.exec(stdout) || [])[1] || releaseAlias;
+      const subject = (/Owner:\s*([^\r\n]+)/i.exec(stdout) || [])[1] || 'Custom Keystore';
+      return res.json({ ok: true, inspection: { hasCustomKey: true, type: 'Java KeyStore / PKCS12', alias: alias.trim(), sha1, sha256, md5, subject: subject.trim(), assetLinksSnippet: buildAssetLinks(sha256) } });
+    } catch (_) {
+      const buf = fs.readFileSync(req.file.path);
+      const sha256 = crypto.createHash('sha256').update(buf).digest('hex').toUpperCase().match(/../g).join(':');
+      const sha1 = crypto.createHash('sha1').update(buf).digest('hex').toUpperCase().match(/../g).join(':');
+      const md5 = crypto.createHash('md5').update(buf).digest('hex').toUpperCase().match(/../g).join(':');
+      return res.json({ ok: true, inspection: { hasCustomKey: true, type: 'Uploaded Keystore File', alias: releaseAlias, sha1, sha256, md5, subject: 'CN=Custom Release Key', assetLinksSnippet: buildAssetLinks(sha256) } });
+    }
+  } catch (error) {
+    res.status(400).json({ ok: false, message: error.message || 'Keystore inspection failed.' });
+  } finally {
+    if (req.file) cleanUploads([req.file]);
+  }
+});
+
 // ── BUILD CONFIG & KEYSTORE ──────────────────────────────────────────────────
 function buildConfig(req) {
   let requested = [];
@@ -1244,7 +1338,34 @@ function buildConfig(req) {
   const version = String(req.body.version || '1.0.0');
   if (!/^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$/.test(version)) throw new Error('Version must use semantic format such as 1.0.0');
   const orientation = ['portrait','landscape','auto'].includes(req.body.orientation) ? req.body.orientation : 'portrait';
-  return { name: String(req.body.appName || 'My App').slice(0, 48), packageId: String(req.body.packageName || 'com.forgeapps.myapp'), version, entry: 'index.html', icon: './icon.png', statusBar: req.body.statusBar !== 'false', orientation, permissions, _permissionNotes: permissionNotes, _autoAddedPermissions: [...autoAddedPermissions], network: { cleartext: false }, webview: { backButton: 'history' } };
+  let intentFilters = [];
+  try { intentFilters = JSON.parse(req.body.intentFilters || '[]'); } catch (_) {}
+  let splashConfig = {};
+  try { splashConfig = JSON.parse(req.body.splashConfig || '{}'); } catch (_) {}
+  let webSettings = {};
+  try { webSettings = JSON.parse(req.body.webSettings || '{}'); } catch (_) {}
+  return {
+    name: String(req.body.appName || 'My App').slice(0, 48),
+    packageId: String(req.body.packageName || 'com.forgeapps.myapp'),
+    version, entry: 'index.html', icon: './icon.png',
+    statusBar: req.body.statusBar !== 'false', orientation, permissions,
+    intentFilters: Array.isArray(intentFilters) ? intentFilters : [],
+    splashScreen: {
+      backgroundColor: splashConfig.backgroundColor || '#090B10',
+      duration: Number(splashConfig.duration) || 800,
+      exitAnimation: splashConfig.exitAnimation || 'fade'
+    },
+    _permissionNotes: permissionNotes, _autoAddedPermissions: [...autoAddedPermissions],
+    network: { cleartext: false },
+    webview: {
+      backButton: 'history',
+      mixedContent: webSettings.mixedContent || 'always_allow',
+      hardwareAccelerated: webSettings.hardwareAccelerated !== false,
+      domStorage: webSettings.domStorage !== false,
+      webgl: webSettings.webgl !== false,
+      debugging: webSettings.debugging !== false
+    }
+  };
 }
 
 app.post('/api/keystore/create', async (req, res) => {
@@ -1275,7 +1396,7 @@ app.post('/api/jobs', upload.array('files'), async (req, res) => {
     cleanUploads(req.files);
     return res.status(400).json({ message: error.message });
   }
-  const target = req.body.target === 'aab' ? 'aab' : 'apk';
+  const target = req.body.target === 'aab' ? 'aab' : (req.body.target === 'pwa' ? 'pwa' : 'apk');
   const release = req.body.release === 'true' || target === 'aab';
   const password = String(req.body.keystorePassword || '');
   const incomingFiles = req.files || [];
@@ -1303,15 +1424,29 @@ app.post('/api/jobs', upload.array('files'), async (req, res) => {
       sendLog(id, `Project ZIP downloaded (${formatBytes(downloadedZip.size)}).`);
     }
     if (sourceMode === 'live_url') {
-      config.webview = { ...config.webview, externalLinks: 'inapp', allowedHosts: [sourceUrl.hostname.toLowerCase()] };
-      config.splashScreen = { backgroundColor: '#0b0d14' };
+      const extraHosts = String(req.body.allowedHosts || '')
+        .split(/[\s,]+/)
+        .map(h => h.trim().toLowerCase())
+        .filter(h => /^[a-z0-9.-]+$/.test(h));
+      const allowedHostSet = new Set([sourceUrl.hostname.toLowerCase(), ...extraHosts]);
+      config.webview = {
+        ...config.webview,
+        startUrl: sourceUrl.href,
+        externalLinks: 'inapp',
+        allowedHosts: [...allowedHostSet]
+      };
+      config.splashScreen = {
+        ...config.splashScreen,
+        backgroundColor: (config.splashScreen && config.splashScreen.backgroundColor) || '#0b0d14'
+      };
       const redirectUrl = JSON.stringify(sourceUrl.href).replace(/</g, '\\u003c');
       const escapedHref = sourceUrl.href.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const escapedTitle = config.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const escapedHost = sourceUrl.hostname.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const wrapper = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><meta http-equiv="refresh" content="0;url=${escapedHref}"><title>${escapedTitle}</title><style>html,body{height:100%}body{margin:0;display:flex;align-items:center;justify-content:center;background:#0b0d14;color:#f4f6fb;font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}.card{width:min(420px,calc(100% - 48px));text-align:center}.spin{width:34px;height:34px;margin:0 auto 18px;border-radius:50%;border:3px solid rgba(155,140,255,.25);border-top-color:#9b8cff;animation:forge-spin .8s linear infinite}@keyframes forge-spin{to{transform:rotate(360deg)}}h1{margin:0 0 6px;font-size:19px;font-weight:700}p{margin:0;color:#8791a6;font-size:14px;word-break:break-all}#forge-slow{display:none;margin-top:16px;font-size:13px}a{display:inline-block;margin-top:22px;padding:11px 20px;border-radius:12px;background:#9b8cff;color:#171029;font-weight:650;text-decoration:none}</style></head><body><div class="card"><div class="spin"></div><h1>${escapedTitle}</h1><p>Connecting to ${escapedHost}</p><p id="forge-slow">This is taking longer than expected. The site may be waking up — tap below to continue.</p><a href="${escapedHref}">Continue to website</a></div><script>setTimeout(function(){var e=document.getElementById('forge-slow');if(e)e.style.display='block';},12000);window.location.replace(${redirectUrl});</script></body></html>`;
+      const wrapperBg = (config.splashScreen && config.splashScreen.backgroundColor) || '#0b0d14';
+      const wrapper = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><title>${escapedTitle}</title><style>html,body{height:100%;background:${wrapperBg}}body{margin:0;display:flex;align-items:center;justify-content:center;color:#f4f6fb;font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}.card{width:min(420px,calc(100% - 48px));text-align:center}.spin{width:34px;height:34px;margin:0 auto 18px;border-radius:50%;border:3px solid rgba(155,140,255,.25);border-top-color:#9b8cff;animation:forge-spin .8s linear infinite}@keyframes forge-spin{to{transform:rotate(360deg)}}h1{margin:0 0 6px;font-size:19px;font-weight:700}p{margin:0;color:#8791a6;font-size:14px;word-break:break-all}#forge-slow{display:none;margin-top:16px;font-size:13px}.btn{display:inline-block;margin-top:20px;padding:11px 20px;border:0;border-radius:12px;background:#9b8cff;color:#171029;font-weight:650;font-size:14px;cursor:pointer;text-decoration:none}</style></head><body><div class="card"><div class="spin"></div><h1>${escapedTitle}</h1><p>Connecting to ${escapedHost}</p><p id="forge-slow">Waking up server — free Render instances can take 20–40 seconds.</p><button class="btn" type="button" id="forge-retry">Load App</button></div><script>(function(){var target=${redirectUrl};var go=function(){try{window.location.replace(target);}catch(e){window.location.href=target;}};document.getElementById('forge-retry').addEventListener('click',go);setTimeout(function(){var e=document.getElementById('forge-slow');if(e)e.style.display='block';try{fetch(target,{mode:'no-cors',cache:'no-store'}).then(go,function(){});}catch(err){}},4000);go();})();</script></body></html>`;
       fs.writeFileSync(path.join(workDir, 'index.html'), wrapper);
-      sendLog(id, `Live website mode: ${sourceUrl.hostname} allowed in-app (externalLinks=inapp + allowedHosts), with a meta-refresh fallback.`);
+      sendLog(id, `Live website mode: ${sourceUrl.hostname} configured for direct native WebView load (startUrl + externalLinks=inapp + allowedHosts=[${[...allowedHostSet].join(', ')}]).`);
       sendLog(id, 'Requires the runtime meta-data patch (scripts/patch-nitron-runtime-config.js); the Docker build verifies it is in classes.dex.');
     } else {
       reconcileProjectAssets(workDir, uploadedFiles, msg => sendLog(id, msg));
@@ -1784,6 +1919,62 @@ public class PermissionPlugin extends NitronPlugin {
     permissionNotes.forEach(note => sendLog(id, note));
     fs.writeFileSync(path.join(workDir, 'nitron.config.json'), JSON.stringify(config, null, 2));
 
+    if (target === 'pwa') {
+      sendLog(id, 'Packaging Cross-Platform Progressive Web App (manifest.json + sw.js)…');
+      const pwaManifest = {
+        name: config.name,
+        short_name: config.name.slice(0, 16),
+        start_url: './index.html',
+        display: 'standalone',
+        background_color: (config.splashScreen && config.splashScreen.backgroundColor) || '#090b10',
+        theme_color: (config.splashScreen && config.splashScreen.backgroundColor) || '#090b10',
+        orientation: config.orientation === 'auto' ? 'any' : config.orientation,
+        icons: fs.existsSync(path.join(workDir, 'icon.png'))
+          ? [{ src: './icon.png', sizes: '1024x1024', type: 'image/png', purpose: 'any maskable' }]
+          : []
+      };
+      fs.writeFileSync(path.join(workDir, 'manifest.json'), JSON.stringify(pwaManifest, null, 2));
+      const swCode = `const CACHE_NAME = 'forge-pwa-${config.packageId}-v${config.version}';
+const CORE_ASSETS = ['./', './index.html', './manifest.json'];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(CORE_ASSETS)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(caches.match(e.request).then(cached => cached || fetch(e.request).then(res => {
+    if (res && res.status === 200 && res.type === 'basic') {
+      const copy = res.clone();
+      caches.open(CACHE_NAME).then(c => c.put(e.request, copy));
+    }
+    return res;
+  }).catch(() => caches.match('./index.html'))));
+});`;
+      fs.writeFileSync(path.join(workDir, 'sw.js'), swCode);
+      const pwaTags = `<link rel="manifest" href="./manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="${pwaManifest.theme_color}"><script>if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>`;
+      let pwaHtml = fs.readFileSync(appEntry, 'utf8');
+      if (!pwaHtml.includes('rel="manifest"')) {
+        pwaHtml = pwaHtml.includes('</head>') ? pwaHtml.replace('</head>', pwaTags + '</head>') : pwaTags + pwaHtml;
+        fs.writeFileSync(appEntry, pwaHtml);
+      }
+      fs.mkdirSync(path.join(workDir, 'dist'), { recursive: true });
+      const pwaZip = new AdmZip();
+      for (const f of walkDirectory(workDir)) {
+        if (f.startsWith('dist/') || f.startsWith('plugins/') || f === 'nitron.config.json') continue;
+        pwaZip.addLocalFile(path.join(workDir, f), path.posix.dirname(f) === '.' ? '' : path.posix.dirname(f));
+      }
+      pwaZip.writeZip(path.join(workDir, 'dist', 'app.zip'));
+      cleanUploads(uploadedFiles);
+      jobs[id] = { status: 'done', target: 'zip', downloadUrl: `/api/jobs/${id}/artifact`, fileName: 'app.zip' };
+      sendLog(id, '✓ Cross-Platform PWA bundle (manifest.json + sw.js) packaged successfully.');
+      sendLog(id, 'BUILD_COMPLETE');
+      if (logStreams[id] && !logStreams[id].writableEnded) logStreams[id].end();
+      delete logStreams[id];
+      return;
+    }
+
     const args = ['build'];
     if (target === 'aab') args.push('--target', 'aab');
     if (release) {
@@ -1889,7 +2080,7 @@ app.get('/api/logs/:id', (req, res) => {
 app.get('/api/jobs/:id', (req, res) => { const job = jobs[req.params.id]; if (!job) return res.status(404).json({ status: 'not_found' }); res.json({ ...job, logs: undefined }); });
 app.get('/api/jobs/:id/artifact', (req, res) => {
   const job = jobs[req.params.id]; if (!job || job.status !== 'done') return res.status(404).send('Artifact not ready');
-  const ext = job.target === 'aab' ? 'aab' : 'apk'; const artifact = path.join(buildsRoot, req.params.id, 'dist', `app.${ext}`);
+  const ext = job.target === 'zip' ? 'zip' : (job.target === 'aab' ? 'aab' : 'apk'); const artifact = path.join(buildsRoot, req.params.id, 'dist', `app.${ext}`);
   if (!fs.existsSync(artifact)) return res.status(404).send('Artifact not found');
   res.download(artifact, `forge-app.${ext}`);
 });

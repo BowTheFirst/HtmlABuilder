@@ -1172,6 +1172,14 @@
       }
       .stage-grid-2 > [data-pane], .sim-layout > [data-pane] { display: none; }
       .stage-grid-2 > [data-pane].pane-active, .sim-layout > [data-pane].pane-active { display: flex; }
+      #exportCard [data-pane], #androidCard [data-pane] {
+        grid-template-rows: auto;
+        overflow-y: auto;
+      }
+      #exportCard [data-pane] > .panel, #androidCard [data-pane] > .panel {
+        flex: none;
+        overflow: visible;
+      }
       .permission-grid, .field-row { grid-template-columns: 1fr; }
     }
 
@@ -1181,6 +1189,236 @@
       .stage-nav-actions .btn { padding: 6px 10px; font-size: 11.5px; min-height: 34px; }
       .check-row { flex-wrap: wrap; }
     }
+  
+    /* ── PHASE 1 ENTERPRISE UPGRADE STYLES ── */
+    .risk-meter {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-hairline);
+      margin-bottom: 12px;
+    }
+    .risk-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .risk-badge.low { background: var(--emerald-soft); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.3); }
+    .risk-badge.moderate { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.3); }
+    .risk-badge.high { background: rgba(249, 115, 22, 0.15); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.35); }
+    .risk-badge.critical { background: var(--crimson-soft); color: var(--crimson); border: 1px solid rgba(251, 113, 133, 0.35); }
+    
+    .risk-alert-card {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(251, 113, 133, 0.08);
+      border: 1px solid rgba(251, 113, 133, 0.25);
+      margin-bottom: 8px;
+      font-size: 12px;
+      display: grid;
+      gap: 3px;
+    }
+    .risk-alert-card.warn {
+      background: rgba(245, 158, 11, 0.08);
+      border-color: rgba(245, 158, 11, 0.25);
+      color: #fde68a;
+    }
+    .risk-alert-card strong { color: var(--text-primary); font-family: var(--font-display); }
+
+    .fingerprint-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 10px;
+      display: grid;
+      gap: 8px;
+    }
+    .fingerprint-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .fingerprint-label {
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .fingerprint-val-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+    .fingerprint-val {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #a5b4fc;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      user-select: all;
+    }
+    .copy-mini-btn {
+      background: transparent;
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 10.5px;
+      font-family: var(--font-display);
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, color 0.15s;
+    }
+    .copy-mini-btn:hover { background: var(--accent-soft); color: #fff; border-color: var(--accent); }
+
+    /* Splash Screen Studio */
+    .splash-mock-phone {
+      width: 140px;
+      height: 250px;
+      border-radius: 20px;
+      border: 4px solid #232b3b;
+      margin: 0 auto;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.25s ease;
+    }
+    .splash-center-icon-preview {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: #ffffff;
+      color: #0b0d14;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 800;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .splash-center-icon-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    /* Deep Link simulator in Device Simulator */
+    .sim-intent-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-hairline);
+    }
+    .sim-intent-input {
+      flex: 1;
+      height: 28px !important;
+      font-size: 11.5px !important;
+      padding: 0 8px !important;
+    }
+    /* Phase 2 Play Store Marketing & PWA Packager */
+    .p2-canvas-frame {
+      width: 100%;
+      background: #05070c;
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 12px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .p2-feature-canvas {
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+      aspect-ratio: 1024 / 500;
+      border-radius: 10px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+      display: block;
+    }
+    .p2-mockup-canvas {
+      max-width: 100%;
+      max-height: 390px;
+      width: auto;
+      height: auto;
+      border-radius: 10px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      display: block;
+    }
+    .p2-swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .p2-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .p2-swatch.active {
+      border-color: #fff;
+      transform: scale(1.08);
+    }
+    .p2-counter {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(124, 110, 255, 0.14);
+      color: #a5b4fc;
+    }
+    .p2-counter.limit {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+    .p2-code-preview {
+      background: #06080e;
+      border: 1px solid var(--border-hairline);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 185px;
+      overflow-y: auto;
+      margin: 0;
+    }
+
   </style>
 </head>
 <body>
@@ -1420,8 +1658,13 @@
                   <div id="liveUrlPanel" style="display:none">
                     <div class="field">
                       <label class="field-label" for="liveWebsiteUrl">Live HTTPS Website URL</label>
-                      <input id="liveWebsiteUrl" type="url" placeholder="https://example.com" autocomplete="url" spellcheck="false">
-                      <div class="field-hint">Wraps your live HTTPS site inside Android WebView. Updates appear immediately without rebuilding.</div>
+                      <input id="liveWebsiteUrl" type="url" placeholder="https://your-app.onrender.com" autocomplete="url" spellcheck="false">
+                      <div class="field-hint">Loads your live HTTPS site natively inside Android WebView (`startUrl` + in-app navigation + automatic Render cold-start wake-up retry).</div>
+                    </div>
+                    <div class="field" style="margin-top:10px">
+                      <label class="field-label" for="liveAllowedHosts">Additional In-App Domains (optional)</label>
+                      <input id="liveAllowedHosts" type="text" placeholder="auth.example.com, cdn.example.com" spellcheck="false" autocomplete="off">
+                      <div class="field-hint">Comma-separated extra domains allowed inside WebView alongside your main URL host.</div>
                     </div>
                   </div>
 
@@ -1641,8 +1884,8 @@
             <section class="stage-card" id="androidCard">
               <div class="stage-header">
                 <div>
-                  <h1 class="stage-title">Android &amp; Release Signing</h1>
-                  <p class="stage-desc">Configure screen display, device permissions, and Play Store release keys.</p>
+                  <h1 class="stage-title">Android &amp; Release Signing Suite</h1>
+                  <p class="stage-desc">Deep linking, Android 12+ splash studio, low-level WebView flags, Play Store compliance &amp; keystore inspector.</p>
                 </div>
                 <div class="stage-nav-actions">
                   <button type="button" class="btn btn-ghost btn-sm" data-goto="identityIconCard">← Brand</button>
@@ -1650,14 +1893,18 @@
                 </div>
               </div>
 
-              <div class="subtab-bar mobile-subnav" data-pane-group="step3">
-                <button type="button" class="subtab-btn active" data-target-pane="step3-display">Display &amp; Signing</button>
-                <button type="button" class="subtab-btn" data-target-pane="step3-perms">Permissions</button>
+              <div class="subtab-bar" data-pane-group="step3" style="margin-bottom:12px;flex-wrap:wrap">
+                <button type="button" class="subtab-btn active" data-target-pane="step3-display">Display &amp; WebSettings</button>
+                <button type="button" class="subtab-btn" data-target-pane="step3-deeplink">Deep Links</button>
+                <button type="button" class="subtab-btn" data-target-pane="step3-splash">Splash Studio</button>
+                <button type="button" class="subtab-btn" data-target-pane="step3-perms">Permissions &amp; Risk</button>
+                <button type="button" class="subtab-btn" data-target-pane="step3-signing">Keystore &amp; Keys</button>
               </div>
 
-              <div class="stage-grid-2 stage-grid-android">
-                <div class="panel panel-scroll pane-active" data-pane="step3-display" style="gap:10px">
-                  <div class="panel-title">Display &amp; Versioning</div>
+              <!-- PANE 1: DISPLAY & WEBSETTINGS -->
+              <div class="stage-grid-2 stage-grid-android pane-active" data-pane="step3-display">
+                <div class="panel panel-scroll" style="gap:10px">
+                  <div class="panel-title">Screen Display &amp; Version</div>
                   <div class="field-row" style="margin-top:4px">
                     <div class="field" style="margin-bottom:0">
                       <label class="field-label" for="appVersion">Version</label>
@@ -1682,35 +1929,191 @@
                     <input class="hidden-input" id="showStatusBar" type="checkbox" checked>
                   </div>
 
-                  <div style="border-top:1px solid var(--border-hairline);padding-top:12px;margin-top:2px">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-                      <div class="panel-title" style="margin:0">Play Store Release Signing</div>
-                      <button class="btn btn-ghost btn-sm" type="button" id="clearKeystoreBtn" style="display:none">Clear Keystore</button>
+                  <div class="setting-row">
+                    <div class="setting-row-copy">
+                      <strong>Hardware Acceleration</strong>
+                      <span>Enable GPU rendering (android:hardwareAccelerated="true").</span>
                     </div>
-                    <div class="signing-status" id="keystoreStatus" style="margin-top:4px">No release key selected</div>
-                    <div class="signing-grid">
-                      <div class="field" style="margin-bottom:0">
-                        <label class="field-label" for="keystoreFile">Keystore (.jks / .keystore)</label>
-                        <input id="keystoreFile" type="file" accept=".jks,.keystore,.p12,.pfx" class="forge-file-input">
-                      </div>
-                      <div class="field" style="margin-bottom:0">
-                        <label class="field-label" for="keystorePassword">Keystore Password</label>
-                        <input id="keystorePassword" type="password" placeholder="Minimum 8 characters" autocomplete="new-password">
-                      </div>
-                    </div>
-                    <button class="btn btn-secondary btn-sm btn-full" type="button" id="createKeystoreBtn" style="margin-top:10px">Generate New Release Key</button>
+                    <input class="switch-input" id="toggleHardwareAccel" type="checkbox" checked>
                   </div>
                 </div>
 
-                <div class="panel panel-scroll" data-pane="step3-perms">
-                  <div style="flex:none;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <div class="panel panel-scroll" style="gap:10px">
+                  <div class="panel-title">Low-Level WebView Runtime Flags</div>
+                  <div class="field" style="margin-bottom:8px">
+                    <label class="field-label" for="mixedContentMode">Mixed Content Mode</label>
+                    <select id="mixedContentMode" class="forge-select">
+                      <option value="always_allow" selected>MIXED_CONTENT_ALWAYS_ALLOW (Recommended for Web Games)</option>
+                      <option value="compatibility_mode">MIXED_CONTENT_COMPATIBILITY_MODE</option>
+                      <option value="never_allow">MIXED_CONTENT_NEVER_ALLOW (Strict HTTPS)</option>
+                    </select>
+                    <div class="field-hint">Allows loading HTTPS pages with HTTP audio, CDN fonts, and game assets without WebView blocking.</div>
+                  </div>
+
+                  <div class="setting-row">
+                    <div class="setting-row-copy">
+                      <strong>DOM Storage &amp; IndexedDB</strong>
+                      <span>Enable localStorage, sessionStorage, and IndexedDB.</span>
+                    </div>
+                    <input class="switch-input" id="toggleDomStorage" type="checkbox" checked>
+                  </div>
+
+                  <div class="setting-row">
+                    <div class="setting-row-copy">
+                      <strong>WebGL 2.0 &amp; Hardware Canvas</strong>
+                      <span>Hardware accelerated 3D graphics and 2D canvas.</span>
+                    </div>
+                    <input class="switch-input" id="toggleWebGL" type="checkbox" checked>
+                  </div>
+
+                  <div class="setting-row">
+                    <div class="setting-row-copy">
+                      <strong>Chrome DevTools Debugging</strong>
+                      <span>Inspect WebView via chrome://inspect on USB device.</span>
+                    </div>
+                    <input class="switch-input" id="toggleWebDebugging" type="checkbox" checked>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PANE 2: DEEP LINKING & APP LINKS -->
+              <div class="stage-grid-2 stage-grid-android" data-pane="step3-deeplink" style="display:none">
+                <div class="panel panel-scroll" style="gap:10px">
+                  <div class="panel-title">Custom URI Scheme (myapp://)</div>
+                  <div class="panel-sub">Launches your app from external links, emails, and browser redirects.</div>
+                  
+                  <div class="field">
+                    <label class="field-label" for="deepLinkScheme">URI Scheme</label>
+                    <input id="deepLinkScheme" class="mono" type="text" placeholder="myapp (e.g. myapp)" value="myapp">
+                    <div class="field-hint">URI format: <span class="mono" id="schemePreviewLabel">myapp://open/*</span></div>
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field" style="margin-bottom:0">
+                      <label class="field-label" for="deepLinkHost">Host (Optional)</label>
+                      <input id="deepLinkHost" class="mono" type="text" placeholder="e.g. open or profile" value="open">
+                    </div>
+                    <div class="field" style="margin-bottom:0">
+                      <label class="field-label" for="deepLinkPath">Path Prefix</label>
+                      <input id="deepLinkPath" class="mono" type="text" placeholder="e.g. /" value="/">
+                    </div>
+                  </div>
+
+                  <div style="border-top:1px solid var(--border-hairline);padding-top:10px;margin-top:6px">
+                    <div class="panel-title" style="font-size:13px">Verified Android App Links (HTTPS)</div>
+                    <div class="panel-sub" style="margin-bottom:8px">Opens standard domain links in your app without disambiguation dialog.</div>
+                    
+                    <div class="field">
+                      <label class="field-label" for="appLinkHost">HTTPS Domain</label>
+                      <input id="appLinkHost" class="mono" type="text" placeholder="app.mybrand.com">
+                    </div>
+                    
+                    <div class="setting-row">
+                      <div class="setting-row-copy">
+                        <strong>Auto-verify App Links</strong>
+                        <span>Injects android:autoVerify="true" for Digital Asset Links.</span>
+                      </div>
+                      <input class="switch-input" id="autoVerifyLinks" type="checkbox" checked>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="panel panel-scroll" style="gap:10px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                    <div class="panel-title" style="margin:0">Digital Asset Links (assetlinks.json)</div>
+                    <button type="button" class="btn btn-ghost btn-sm" id="copyAssetLinksBtn">Copy JSON</button>
+                  </div>
+                  <div class="panel-sub">Host this file at <span class="mono">https://&lt;domain&gt;/.well-known/assetlinks.json</span> to verify ownership.</div>
+                  
+                  <pre class="terminal" id="assetLinksPreview" style="min-height:160px;font-size:11px;user-select:all"></pre>
+                  
+                  <div class="field-hint">Contains package name and SHA-256 certificate fingerprint from your signing keystore.</div>
+                </div>
+              </div>
+
+              <!-- PANE 3: ANDROID 12+ SPLASH SCREEN STUDIO -->
+              <div class="stage-grid-2 stage-grid-android" data-pane="step3-splash" style="display:none">
+                <div class="panel panel-scroll" style="gap:10px">
+                  <div class="panel-title">Native Android 12+ Splash Screen API</div>
+                  <div class="panel-sub">Configures androidx.core.splashscreen attributes in res/values-v31/styles.xml.</div>
+
+                  <div class="field">
+                    <label class="field-label">Splash Background Color</label>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                      <button type="button" class="swatch-btn active" data-splash-bg="#090B10" style="background:#090B10" title="Dark Canvas"></button>
+                      <button type="button" class="swatch-btn" data-splash-bg="#000000" style="background:#000000" title="Pitch Black"></button>
+                      <button type="button" class="swatch-btn" data-splash-bg="#ffffff" style="background:#ffffff" title="Pure White"></button>
+                      <button type="button" class="swatch-btn" data-splash-bg="#7c6eff" style="background:#7c6eff" title="Brand Violet"></button>
+                      <button type="button" class="swatch-btn" data-splash-bg="#0f172a" style="background:#0f172a" title="Slate Dark"></button>
+                      <input type="color" id="splashCustomColor" class="color-picker-mini" value="#090B10" title="Custom color">
+                      <span class="mono" id="splashColorHex" style="font-size:11.5px;color:var(--text-secondary)">#090B10</span>
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label class="field-label" for="splashIconMode">Center Icon Style</label>
+                    <select id="splashIconMode" class="forge-select">
+                      <option value="launcher">Adaptive Launcher Icon (108dp)</option>
+                      <option value="monogram">App Initial Monogram</option>
+                      <option value="custom">Brand Vector Emblem</option>
+                    </select>
+                  </div>
+
+                  <div class="field">
+                    <div class="slider-control">
+                      <label for="splashDurationSlider">Animation Duration</label>
+                      <output id="splashDurationVal">800 ms</output>
+                      <input id="splashDurationSlider" type="range" min="400" max="2000" step="100" value="800">
+                    </div>
+                    <div class="field-hint">API 31+ windowSplashScreenAnimationDuration value.</div>
+                  </div>
+
+                  <div class="field">
+                    <label class="field-label" for="splashExitAnim">Post-Splash Exit Animation</label>
+                    <select id="splashExitAnim" class="forge-select">
+                      <option value="fade" selected>Smooth Fade Out (Standard)</option>
+                      <option value="slide">Slide Down Reveal</option>
+                      <option value="zoom">Zoom Out</option>
+                      <option value="none">Immediate (No transition)</option>
+                    </select>
+                  </div>
+
+                  <div style="display:flex;gap:8px;margin-top:6px">
+                    <button type="button" class="btn btn-primary btn-sm btn-full" id="testSplashBtn">Play Splash Preview</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="viewSplashXmlBtn">View XML Styles</button>
+                  </div>
+                </div>
+
+                <div class="panel" style="align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%, rgba(124, 110, 255, 0.1), rgba(9, 11, 16, 0.7))">
+                  <div class="splash-mock-phone" id="splashMiniPhone" style="background-color:#090B10">
+                    <div class="android-status-bar" style="position:absolute;top:0;left:0;right:0;height:18px;font-size:8px;padding:0 8px">
+                      <span>12:30</span>
+                      <div class="phone-notch" style="width:7px;height:7px"></div>
+                      <span>100%</span>
+                    </div>
+                    <div class="splash-center-icon-preview" id="splashMiniIcon">
+                      <span id="splashMiniInitial">M</span>
+                      <img id="splashMiniImg" alt="">
+                    </div>
+                    <div style="position:absolute;bottom:14px;font-family:var(--font-display);font-size:11px;font-weight:700;color:var(--text-muted)" id="splashMiniBrand">My App</div>
+                  </div>
+                  <div class="field-hint" style="text-align:center;margin-top:10px">Live Android 12+ (API 31+) Native Splash Screen Simulation</div>
+                </div>
+              </div>
+
+              <!-- PANE 4: PERMISSIONS & RISK SCORER -->
+              <div class="stage-grid-2 stage-grid-android" data-pane="step3-perms" style="display:none">
+                <div class="panel panel-scroll" style="gap:10px">
+                  <div style="flex:none;display:flex;justify-content:space-between;align-items:center">
                     <div class="panel-title" style="margin:0">App Permissions</div>
                     <div class="mono" id="permissionCount" style="font-size:12px;color:var(--accent-hover);font-weight:600">2 selected</div>
                   </div>
+                  
                   <div class="perm-controls-bar">
                     <input type="search" id="permSearch" placeholder="Filter permissions (camera, audio, location…)" aria-label="Search permissions">
                     <button type="button" class="btn btn-ghost btn-sm" id="resetPermBtn">Reset</button>
                   </div>
+
                   <div class="perm-presets">
                     <button type="button" class="chip-btn" data-preset="web">Web App</button>
                     <button type="button" class="chip-btn" data-preset="camera_media">Camera &amp; Media</button>
@@ -1785,6 +2188,84 @@
                     </div></details>
                   </div>
                 </div>
+
+                <div class="panel panel-scroll" style="gap:10px">
+                  <div class="panel-title">Play Store Permission Risk Scorer</div>
+                  <div class="panel-sub">Automated audit against Google Play's Sensitive Permission &amp; User Data policies.</div>
+                  
+                  <div class="risk-meter">
+                    <div>
+                      <strong style="display:block;font-size:13px">Play Store Compliance Score</strong>
+                      <span style="font-size:11.5px;color:var(--text-muted)">Pass rate probability on review</span>
+                    </div>
+                    <span class="risk-badge low" id="riskBadge">Score: 100/100 · Low Risk</span>
+                  </div>
+
+                  <div id="riskAlertContainer">
+                    <div class="field-hint">✓ No high-risk or policy-restricted permissions selected. Your app is in the safe zone for standard Google Play automated review.</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PANE 5: RELEASE SIGNING & KEYSTORE FINGERPRINTS -->
+              <div class="stage-grid-2 stage-grid-android" data-pane="step3-signing" style="display:none">
+                <div class="panel panel-scroll" style="gap:10px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                    <div class="panel-title" style="margin:0">Play Store Release Signing</div>
+                    <button class="btn btn-ghost btn-sm" type="button" id="clearKeystoreBtn" style="display:none">Clear Keystore</button>
+                  </div>
+                  <div class="signing-status" id="keystoreStatus" style="margin-top:4px">No release key selected</div>
+                  
+                  <div class="signing-grid">
+                    <div class="field" style="margin-bottom:0">
+                      <label class="field-label" for="keystoreFile">Keystore (.jks / .keystore / .p12)</label>
+                      <input id="keystoreFile" type="file" accept=".jks,.keystore,.p12,.pfx" class="forge-file-input">
+                    </div>
+                    <div class="field" style="margin-bottom:0">
+                      <label class="field-label" for="keystorePassword">Keystore Password</label>
+                      <input id="keystorePassword" type="password" placeholder="Minimum 8 characters" autocomplete="new-password">
+                    </div>
+                  </div>
+                  
+                  <button class="btn btn-secondary btn-sm btn-full" type="button" id="createKeystoreBtn" style="margin-top:10px">Generate New Release Key</button>
+                  <button class="btn btn-ghost btn-sm btn-full" type="button" id="inspectKeystoreBtn" style="margin-top:4px">Inspect Fingerprints Now</button>
+                </div>
+
+                <div class="panel panel-scroll" style="gap:10px">
+                  <div class="panel-title">Keystore Fingerprint Inspector</div>
+                  <div class="panel-sub">Critical for Firebase Auth, Google Sign-In, Google Maps API, and Android App Links.</div>
+
+                  <div class="fingerprint-card" id="fingerprintCard">
+                    <div class="fingerprint-row">
+                      <span class="fingerprint-label">SHA-256 Certificate Fingerprint</span>
+                      <div class="fingerprint-val-wrap">
+                        <span class="fingerprint-val" id="fpSha256">61:ED:37:7E:85:D3:86:A8:DF:EE:6B:86:4B:D8:5B:0B:FA:A5:AF:81:4A:2C:28:44:8C:7C:27:0B:45:9F:8B:53</span>
+                        <button type="button" class="copy-mini-btn" data-copy="fpSha256">Copy</button>
+                      </div>
+                    </div>
+
+                    <div class="fingerprint-row">
+                      <span class="fingerprint-label">SHA-1 Certificate Fingerprint (Firebase / Google Sign-In)</span>
+                      <div class="fingerprint-val-wrap">
+                        <span class="fingerprint-val" id="fpSha1">20:F8:72:69:B6:77:24:A9:72:20:97:54:19:93:47:7C:B0:22:98:50</span>
+                        <button type="button" class="copy-mini-btn" data-copy="fpSha1">Copy</button>
+                      </div>
+                    </div>
+
+                    <div class="fingerprint-row">
+                      <span class="fingerprint-label">MD5 Certificate Fingerprint</span>
+                      <div class="fingerprint-val-wrap">
+                        <span class="fingerprint-val" id="fpMd5">E8:86:73:96:A8:12:4A:26:FA:F4:DF:52:99:99:98:C6</span>
+                        <button type="button" class="copy-mini-btn" data-copy="fpMd5">Copy</button>
+                      </div>
+                    </div>
+
+                    <div style="font-size:11.5px;color:var(--text-muted);display:flex;justify-content:space-between;margin-top:4px">
+                      <span id="fpTypeLabel">Type: Debug Keystore</span>
+                      <span id="fpAliasLabel" class="mono">alias: androiddebugkey</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </section>
 
@@ -1823,6 +2304,13 @@
                     </div>
                   </div>
 
+                  <div class="sim-intent-bar">
+                    <span style="font-family:var(--font-display);font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em">Deep Link:</span>
+                    <input type="text" id="simIntentUrl" placeholder="myapp://open or https://app.domain.com/path" style="flex:1" class="mono sim-intent-input" value="myapp://open">
+                    <button type="button" class="btn btn-secondary btn-sm" id="simSendIntentBtn" style="padding:4px 10px;font-size:11px">Simulate Intent</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="simTestSplashBtn" style="padding:4px 10px;font-size:11px">Test Splash</button>
+                  </div>
+
                   <div class="sim-stage" id="simStage">
                     <div class="phone-frame" id="phoneFrame">
                       <div class="android-status-bar" id="simStatusBar">
@@ -1835,6 +2323,12 @@
                           <strong id="simEmptyTitle">No Project Loaded</strong>
                           <span id="simEmptyMsg">Import your standalone HTML, project files, or live URL in Step 1 to launch the simulator.</span>
                           <button type="button" class="btn btn-primary btn-sm" data-goto="filesCard">Add Source Files</button>
+                        </div>
+                        <div class="phone-splash-overlay" id="simSplashOverlay" style="display:none;position:absolute;inset:0;z-index:20;background:#090B10;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.4s ease, transform 0.4s ease">
+                          <div class="splash-center-icon-preview" id="simSplashCenterIcon" style="width:72px;height:72px;border-radius:18px;font-size:32px">
+                            <span id="simSplashCenterText">M</span>
+                            <img id="simSplashCenterImg" style="width:100%;height:100%;object-fit:cover;border-radius:18px;display:none" alt="">
+                          </div>
                         </div>
                         <iframe id="previewIframe" src="about:blank" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups"></iframe>
                       </div>
@@ -1855,25 +2349,29 @@
               </div>
             </section>
 
-            <!-- STEP 5: REVIEW & BUILD -->
+            <!-- STEP 5: REVIEW, MARKETING & BUILD -->
             <section class="stage-card" id="exportCard">
               <div class="stage-header">
                 <div>
-                  <h1 class="stage-title">Review &amp; Build Application</h1>
-                  <p class="stage-desc">Confirm readiness checks, choose APK or Play Store AAB, and compile your app.</p>
+                  <h1 class="stage-title">Store Studio, PWA &amp; Build</h1>
+                  <p class="stage-desc">Generate Play Store graphics, device mockups, store copy, cross-platform PWA manifests, and build APK / AAB / PWA outputs.</p>
                 </div>
                 <div class="stage-nav-actions">
                   <button type="button" class="btn btn-ghost btn-sm" data-goto="previewCard">← Simulator</button>
                 </div>
               </div>
 
-              <div class="subtab-bar mobile-subnav" data-pane-group="step5">
-                <button type="button" class="subtab-btn active" data-target-pane="step5-checklist">Readiness</button>
-                <button type="button" class="subtab-btn" data-target-pane="step5-build">Build &amp; Output</button>
+              <div class="subtab-bar" data-pane-group="step5" style="margin-bottom:12px;flex-wrap:wrap">
+                <button type="button" class="subtab-btn active" data-target-pane="step5-build">Build &amp; Readiness</button>
+                <button type="button" class="subtab-btn" data-target-pane="step5-feature">Feature Graphic (1024×500)</button>
+                <button type="button" class="subtab-btn" data-target-pane="step5-mockup">Device Mockups</button>
+                <button type="button" class="subtab-btn" data-target-pane="step5-listing">Listing &amp; Changelog</button>
+                <button type="button" class="subtab-btn" data-target-pane="step5-pwa">PWA Packager</button>
               </div>
 
-              <div class="stage-grid-2">
-                <div class="panel pane-active" data-pane="step5-checklist" style="overflow-y:auto">
+              <!-- PANE 1: BUILD & READINESS -->
+              <div class="stage-grid-2 pane-active" data-pane="step5-build">
+                <div class="panel panel-scroll">
                   <div class="panel-title" style="margin-bottom:10px">Pre-flight Readiness Checklist</div>
                   <div class="checklist-table" id="preflightChecklist">
                     <div class="check-row">
@@ -1899,13 +2397,14 @@
                   </div>
                 </div>
 
-                <div class="panel panel-scroll" data-pane="step5-build">
+                <div class="panel panel-scroll">
                   <div class="panel-title">Build Configuration</div>
                   <div class="field" style="margin-top:8px">
                     <label class="field-label" for="buildTarget">Output Target</label>
                     <select id="buildTarget" class="forge-select">
                       <option value="apk">APK · Device Testing</option>
                       <option value="aab">AAB · Google Play Store</option>
+                      <option value="pwa">PWA · Cross-Platform Web Bundle</option>
                     </select>
                     <div class="field-hint" id="buildTargetHint">APK is suitable for installing directly on an Android device.</div>
                   </div>
@@ -1925,6 +2424,250 @@
                       <div class="terminal-status" id="terminalStatus">INITIALIZING</div>
                     </div>
                     <div class="terminal" id="terminal" role="log" aria-live="polite"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PANE 2: PLAY STORE FEATURE GRAPHIC GENERATOR (1024x500) -->
+              <div class="stage-grid-2" data-pane="step5-feature" style="display:none">
+                <div class="panel panel-scroll" style="gap:10px">
+                  <div class="panel-title">Feature Graphic Controls (1024×500)</div>
+                  <div class="panel-sub">Auto-renders your launcher icon, brand typography, and backdrop for Google Play Console.</div>
+
+                  <div class="field" style="margin-bottom:4px">
+                    <label class="field-label" for="fgTitle">Display Headline</label>
+                    <input id="fgTitle" type="text" placeholder="Auto-synced with App Name" maxlength="48">
+                  </div>
+                  <div class="field" style="margin-bottom:4px">
+                    <label class="field-label" for="fgTagline">Promotional Tagline</label>
+                    <input id="fgTagline" type="text" value="Fast, native-grade mobile experience." maxlength="72">
+                  </div>
+                  <div class="field" style="margin-bottom:4px">
+                    <label class="field-label" for="fgBadge">Top Badge Label</label>
+                    <input id="fgBadge" type="text" value="NEW ON GOOGLE PLAY" maxlength="28">
+                  </div>
+
+                  <div class="field" style="margin-bottom:4px">
+                    <span class="field-label">Backdrop Gradient Presets</span>
+                    <div class="p2-swatch-row" id="fgPresetRow">
+                      <button type="button" class="p2-swatch active" data-fg-c1="#131129" data-fg-c2="#3b2f8f" style="background:linear-gradient(135deg,#131129,#3b2f8f)" title="Indigo Studio"></button>
+                      <button type="button" class="p2-swatch" data-fg-c1="#071923" data-fg-c2="#0f4c5c" style="background:linear-gradient(135deg,#071923,#0f4c5c)" title="Ocean Teal"></button>
+                      <button type="button" class="p2-swatch" data-fg-c1="#071b16" data-fg-c2="#065f46" style="background:linear-gradient(135deg,#071b16,#065f46)" title="Emerald"></button>
+                      <button type="button" class="p2-swatch" data-fg-c1="#1f0d18" data-fg-c2="#831843" style="background:linear-gradient(135deg,#1f0d18,#831843)" title="Crimson Rose"></button>
+                      <button type="button" class="p2-swatch" data-fg-c1="#1b140c" data-fg-c2="#9a3412" style="background:linear-gradient(135deg,#1b140c,#9a3412)" title="Amber Sunset"></button>
+                      <button type="button" class="p2-swatch" data-fg-c1="#090b10" data-fg-c2="#1e293b" style="background:linear-gradient(135deg,#090b10,#1e293b)" title="Carbon Slate"></button>
+                    </div>
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field" style="margin-bottom:0">
+                      <label class="field-label" for="fgColor1">Gradient Start</label>
+                      <input id="fgColor1" type="color" value="#131129" style="width:100%;height:34px;padding:2px">
+                    </div>
+                    <div class="field" style="margin-bottom:0">
+                      <label class="field-label" for="fgColor2">Gradient End</label>
+                      <input id="fgColor2" type="color" value="#3b2f8f" style="width:100%;height:34px;padding:2px">
+                    </div>
+                  </div>
+
+                  <div class="field" style="margin-bottom:4px">
+                    <label class="field-label" for="fgLayout">Banner Layout</label>
+                    <select id="fgLayout" class="forge-select">
+                      <option value="split">Split Left (Icon + Copy + Ambient Mesh)</option>
+                      <option value="center">Centered Hero Banner</option>
+                      <option value="editorial">Editorial Card Spotlight</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="panel panel-scroll" style="gap:12px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                    <div>
+                      <div class="panel-title">Live 1024×500 Feature Graphic</div>
+                      <div class="panel-sub" style="margin:0">24-bit opaque PNG ready for Google Play Console.</div>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" id="fgSyncBrandBtn">Sync Icon &amp; Name</button>
+                  </div>
+
+                  <div class="p2-canvas-frame">
+                    <canvas id="fgCanvas" class="p2-feature-canvas" width="1024" height="500"></canvas>
+                  </div>
+
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button type="button" class="btn btn-primary" id="downloadFeatureGraphicBtn" style="flex:1">Download 1024×500 PNG</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PANE 3: DEVICE SCREENSHOT MOCKUP GENERATOR -->
+              <div class="stage-grid-2" data-pane="step5-mockup" style="display:none">
+                <div class="panel panel-scroll" style="gap:10px">
+                  <div class="panel-title">Screenshot Mockup Studio</div>
+                  <div class="panel-sub">Capture the Device Simulator screen inside crisp Android hardware bezels.</div>
+
+                  <div class="field" style="margin-bottom:4px">
+                    <label class="field-label" for="mockupDeviceSelect">Target Device Frame</label>
+                    <select id="mockupDeviceSelect" class="forge-select">
+                      <option value="phone">Android Flagship Phone (412×915)</option>
+                      <option value="compact">Compact Android (360×800)</option>
+                      <option value="tablet">Android Tablet (800×1280)</option>
+                    </select>
+                  </div>
+
+                  <div class="field" style="margin-bottom:4px">
+                    <label class="field-label" for="mockupHeadline">Marketing Headline</label>
+                    <input id="mockupHeadline" type="text" value="Built for speed &amp; simplicity" maxlength="44">
+                  </div>
+                  <div class="field" style="margin-bottom:4px">
+                    <label class="field-label" for="mockupBadge">Top Feature Pill</label>
+                    <input id="mockupBadge" type="text" value="ANDROID READY" maxlength="24">
+                  </div>
+
+                  <div class="field" style="margin-bottom:4px">
+                    <label class="field-label" for="mockupTheme">Backdrop Style</label>
+                    <select id="mockupTheme" class="forge-select">
+                      <option value="indigo">Deep Indigo Studio</option>
+                      <option value="emerald">Emerald Horizon</option>
+                      <option value="slate">Obsidian Carbon</option>
+                      <option value="sunset">Crimson Amber</option>
+                    </select>
+                  </div>
+
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+                    <button type="button" class="btn btn-secondary btn-sm" id="captureSimScreenBtn" style="flex:1">Capture Live Simulator</button>
+                    <label class="btn btn-ghost btn-sm" for="mockupUploadInput" style="cursor:pointer;margin:0">
+                      Upload Image
+                      <input type="file" id="mockupUploadInput" accept="image/*" class="hidden-input">
+                    </label>
+                  </div>
+                  <div class="field-hint" id="mockupCaptureHint">Tip: Run Step 4 Simulator first for live app capture, or upload any screenshot.</div>
+                </div>
+
+                <div class="panel panel-scroll" style="gap:10px">
+                  <div style="display:flex;align-items:center;justify-content:space-between">
+                    <div class="panel-title">Framed Store Screenshot Preview</div>
+                    <span class="badge-pill mono" id="mockupDimsLabel">1080×1920</span>
+                  </div>
+                  <div class="p2-canvas-frame" style="min-height:280px">
+                    <canvas id="mockupCanvas" class="p2-mockup-canvas" width="1080" height="1920"></canvas>
+                  </div>
+                  <button type="button" class="btn btn-primary btn-full" id="downloadMockupPngBtn">Download Framed Screenshot PNG</button>
+                </div>
+              </div>
+
+              <!-- PANE 4: STORE LISTING METADATA & CHANGELOG COPYWRITER -->
+              <div class="stage-grid-2" data-pane="step5-listing" style="display:none">
+                <div class="panel panel-scroll" style="gap:10px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                    <div class="panel-title">Play Store Listing Copywriter</div>
+                    <select id="listingTemplateSelect" class="forge-select" style="width:auto;height:30px;font-size:11.5px;padding:0 10px">
+                      <option value="custom">Apply Template…</option>
+                      <option value="saas">SaaS / Utility App</option>
+                      <option value="game">Arcade / Mobile Game</option>
+                      <option value="tracker">Personal Tracker / Notes</option>
+                    </select>
+                  </div>
+
+                  <div class="field" style="margin-bottom:4px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                      <label class="field-label" for="listingShortDesc" style="margin:0">Short Description</label>
+                      <span class="p2-counter" id="shortDescCounter">0 / 80</span>
+                    </div>
+                    <input id="listingShortDesc" type="text" maxlength="80" placeholder="Concise hook shown on Google Play search cards (max 80 chars)">
+                  </div>
+
+                  <div class="field" style="margin-bottom:4px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                      <label class="field-label" for="listingFullDesc" style="margin:0">Full Description</label>
+                      <span class="p2-counter" id="fullDescCounter">0 / 4000</span>
+                    </div>
+                    <textarea id="listingFullDesc" rows="5" maxlength="4000" style="width:100%;resize:vertical;padding:9px 11px;font-size:12.5px" placeholder="Detailed Play Store overview, features, and privacy highlights (max 4000 chars)…"></textarea>
+                  </div>
+
+                  <div class="field" style="margin-bottom:0">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                      <label class="field-label" for="listingReleaseNotes" style="margin:0">Release Notes (What's New)</label>
+                      <span class="p2-counter" id="releaseNotesCounter">0 / 500</span>
+                    </div>
+                    <textarea id="listingReleaseNotes" rows="3" maxlength="500" style="width:100%;resize:vertical;padding:9px 11px;font-size:12.5px" placeholder="• Initial release powered by Forge Studio&#10;• Performance improvements &amp; offline support"></textarea>
+                  </div>
+                </div>
+
+                <div class="panel panel-scroll" style="gap:10px">
+                  <div class="panel-title">Play Console Formatted Output</div>
+                  <div class="panel-sub">Formatted with <code class="mono">&lt;en-US&gt;</code> changelog tags for fast Play Console paste or Fastlane supply.</div>
+
+                  <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+                      <span class="fingerprint-label">Release Notes XML (&lt;en-US&gt;)</span>
+                      <button type="button" class="copy-mini-btn" id="copyChangelogBtn">Copy XML</button>
+                    </div>
+                    <pre class="p2-code-preview" id="changelogXmlPreview"></pre>
+                  </div>
+
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px">
+                    <button type="button" class="btn btn-secondary btn-sm" id="copyShortDescBtn">Copy Short Desc</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="copyFullDescBtn">Copy Full Desc</button>
+                  </div>
+                  <button type="button" class="btn btn-primary btn-sm btn-full" id="exportListingTxtBtn">Download Store Listing (.txt)</button>
+                </div>
+              </div>
+
+              <!-- PANE 5: CROSS-PLATFORM PWA PACKAGER -->
+              <div class="stage-grid-2" data-pane="step5-pwa" style="display:none">
+                <div class="panel panel-scroll" style="gap:10px">
+                  <div class="panel-title">Cross-Platform PWA Packager</div>
+                  <div class="panel-sub">Auto-generate a standards-compliant <code class="mono">manifest.json</code> and offline Service Worker (<code class="mono">sw.js</code>) for iOS Safari &amp; Desktop installability.</div>
+
+                  <div class="field-row">
+                    <div class="field" style="margin-bottom:0">
+                      <label class="field-label" for="pwaDisplayMode">Display Mode</label>
+                      <select id="pwaDisplayMode" class="forge-select">
+                        <option value="standalone">standalone (Native App Feel)</option>
+                        <option value="fullscreen">fullscreen (Games &amp; Kiosk)</option>
+                        <option value="minimal-ui">minimal-ui</option>
+                      </select>
+                    </div>
+                    <div class="field" style="margin-bottom:0">
+                      <label class="field-label" for="pwaCacheStrategy">Service Worker Strategy</label>
+                      <select id="pwaCacheStrategy" class="forge-select">
+                        <option value="cache-first">Cache-First (Offline Ready)</option>
+                        <option value="network-first">Network-First (Live Content)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="field" style="margin-bottom:4px">
+                    <label class="field-label" for="pwaStartUrl">Start URL</label>
+                    <input id="pwaStartUrl" class="mono" type="text" value="./index.html">
+                  </div>
+
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                    <button type="button" class="btn btn-secondary btn-sm" id="downloadManifestBtn">Download manifest.json</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="downloadSwBtn">Download sw.js</button>
+                  </div>
+
+                  <button type="button" class="btn btn-primary btn-full" id="buildPwaBundleBtn" style="margin-top:4px">
+                    Select PWA Target &amp; Build Bundle →
+                  </button>
+                  <div class="field-hint">Packages your uploaded app, icon, manifest.json, sw.js, and iOS Apple Web App tags into a ready-to-host bundle via Step 5 Build.</div>
+                </div>
+
+                <div class="panel panel-scroll" style="gap:10px">
+                  <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                      <span class="fingerprint-label">Generated manifest.json</span>
+                      <button type="button" class="copy-mini-btn" id="copyManifestBtn">Copy JSON</button>
+                    </div>
+                    <pre class="p2-code-preview" id="pwaManifestPreview"></pre>
+                  </div>
+
+                  <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                      <span class="fingerprint-label">Generated Service Worker (sw.js)</span>
+                      <button type="button" class="copy-mini-btn" id="copySwBtn">Copy sw.js</button>
+                    </div>
+                    <pre class="p2-code-preview" id="pwaSwPreview"></pre>
                   </div>
                 </div>
               </div>
@@ -1970,9 +2713,15 @@
         <div class="projects-header">
           <div>
             <h1 class="stage-title">Saved Projects</h1>
-            <p class="stage-desc" id="projectsDescription">Stored locally in your browser via IndexedDB.</p>
+            <p class="stage-desc" id="projectsDescription">Switch seamlessly between Local Browser IndexedDB and Cloud Synced Slots.</p>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" id="newProjectBtn">+ New App Project</button>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <div class="subtab-bar" style="margin:0">
+              <button type="button" class="subtab-btn active" id="localStorageSlotBtn">Local Browser</button>
+              <button type="button" class="subtab-btn" id="cloudStorageSlotBtn">Cloud Slots</button>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="newProjectBtn">+ New App Project</button>
+          </div>
         </div>
         <div class="projects-toolbar">
           <input type="search" id="projectSearchInput" placeholder="Search saved projects…" style="max-width:300px" aria-label="Search saved projects">
@@ -2132,7 +2881,10 @@
   $('sourceMode').addEventListener('change', updateSourceMode);
 
   function buildButtonLabel() {
-    return $('buildTarget').value === 'aab' ? 'Build Android AAB <span aria-hidden="true">→</span>' : 'Build Android APK <span aria-hidden="true">→</span>';
+    const t = $('buildTarget').value;
+    if (t === 'aab') return 'Build Android AAB <span aria-hidden="true">→</span>';
+    if (t === 'pwa') return 'Build PWA Bundle <span aria-hidden="true">→</span>';
+    return 'Build Android APK <span aria-hidden="true">→</span>';
   }
 
   function updateSidebarAndPreflight() {
@@ -2146,7 +2898,7 @@
     const permCount = getSelectedPermissions().length;
     const version = $('appVersion').value.trim() || '1.0.0';
     const orient = $('orientation').options[$('orientation').selectedIndex]?.text || 'Portrait';
-    const requiresRelease = $('buildTarget').value === 'aab' || $('releaseBuild').checked;
+    const requiresRelease = $('buildTarget').value === 'aab' || ($('buildTarget').value !== 'pwa' && $('releaseBuild').checked);
     const hasKeystore = $('keystoreFile').files.length > 0 && $('keystorePassword').value.length >= 8;
 
     let sourceReady = false;
@@ -2358,8 +3110,12 @@
       packageWasEdited = true; $('showStatusBar').checked = record.showStatusBar !== false; $('showStatusBarAndroid').checked = record.showStatusBar !== false;
       $('appVersion').value = record.appVersion || '1.0.0'; $('orientation').value = record.orientation || 'portrait';
       $('buildTarget').value = record.buildTarget || 'apk'; $('releaseBuild').checked = !!record.releaseBuild || record.buildTarget === 'aab';
-      $('releaseBuild').disabled = $('buildTarget').value === 'aab';
-      $('buildTargetHint').textContent = $('buildTarget').value === 'aab' ? 'AAB is the Play Console upload format. A release key is required.' : 'APK is suitable for installing directly on a device.';
+      $('releaseBuild').disabled = $('buildTarget').value === 'aab' || $('buildTarget').value === 'pwa';
+      $('buildTargetHint').textContent = $('buildTarget').value === 'aab'
+        ? 'AAB is the Play Console upload format. A release key is required.'
+        : ($('buildTarget').value === 'pwa'
+          ? 'PWA generates manifest.json, sw.js, and iOS/Desktop install support.'
+          : 'APK is suitable for installing directly on a device.');
       applySavedPermissions(record.permissions);
       $('sourceMode').value = ['files', 'live_url', 'zip_url'].includes(record.sourceMode) ? record.sourceMode : 'files';
       $('liveWebsiteUrl').value = record.liveUrl || ''; $('projectZipUrl').value = record.zipUrl || '';
@@ -2485,6 +3241,7 @@
     inspectSelectedAssets();
     updateSidebarAndPreflight();
     toast(`Saved ${rel}`);
+    notifyParentSnapshot('code_edit', `Edited ${rel}`);
     if (launchPreview) activateStage('previewCard');
   }
   $('editorCloseBtn').addEventListener('click', closeCodeEditor);
@@ -3606,7 +4363,7 @@
       mountIframeUrl(url);
       con.textContent = '';
       logSim(`Loading live site: ${url}`);
-      logSim('Note: External sites sending X-Frame-Options/CSP frame-ancestors may block iframe embedding in browser preview.');
+      logSim('Note: Browser preview uses an iframe (X-Frame-Options may block some hosts), whereas your built APK loads the URL natively in Android WebView with Render cold-start recovery.');
       updateSidebarAndPreflight();
       return;
     }
@@ -3755,9 +4512,16 @@
   $('showStatusBar').addEventListener('change', () => { $('showStatusBarAndroid').checked = $('showStatusBar').checked; syncSimBars(); });
 
   $('buildTarget').addEventListener('change', () => {
-    const a = $('buildTarget').value === 'aab';
-    $('buildTargetHint').textContent = a ? 'AAB is the Play Console upload format. A release key is required.' : 'APK is suitable for installing directly on a device.';
-    $('releaseBuild').checked = a || $('releaseBuild').checked; $('releaseBuild').disabled = a;
+    const val = $('buildTarget').value;
+    const isAab = val === 'aab';
+    const isPwa = val === 'pwa';
+    $('buildTargetHint').textContent = isAab
+      ? 'AAB is the Play Console upload format. A release key is required.'
+      : (isPwa
+        ? 'PWA generates manifest.json, sw.js, and iOS/Desktop install support.'
+        : 'APK is suitable for installing directly on a device.');
+    $('releaseBuild').checked = isAab || ($('releaseBuild').checked && !isPwa);
+    $('releaseBuild').disabled = isAab || isPwa;
     $('go').innerHTML = buildButtonLabel();
     updateSidebarAndPreflight();
   });
@@ -3806,7 +4570,8 @@
     if (sourceMode === 'zip_url' && !isValidHttpsUrl(zipUrl)) { toast('Enter a valid HTTPS project ZIP URL.'); activateStage('filesCard'); $('projectZipUrl').focus(); return; }
     if (!validPackage(packageName)) { activateStage('identityIconCard'); $('packageName').style.borderColor = 'var(--crimson)'; $('packageName').focus(); toast('Enter a valid package ID, such as com.forgeapps.myapp.'); return; }
     if (!/^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$/.test($('appVersion').value.trim())) { activateStage('androidCard'); $('appVersion').focus(); toast('Version must look like 1.0.0.'); return; }
-    const requiresRelease = $('buildTarget').value === 'aab' || $('releaseBuild').checked;
+    const buildTargetVal = $('buildTarget').value;
+    const requiresRelease = buildTargetVal === 'aab' || (buildTargetVal !== 'pwa' && $('releaseBuild').checked);
     if (requiresRelease && (!$('keystoreFile').files.length || $('keystorePassword').value.length < 8)) {
       toast('Select your release keystore and enter its password before building.');
       activateStage('androidCard'); $('keystorePassword').focus(); return;
@@ -3818,13 +4583,29 @@
       formData.append('appName', appName); formData.append('packageName', packageName);
       formData.append('statusBar', String($('showStatusBarAndroid').checked));
       formData.append('permissions', JSON.stringify(getSelectedPermissions()));
+      formData.append('intentFilters', JSON.stringify(getDeepLinkConfig()));
+      formData.append('splashConfig', JSON.stringify({
+        backgroundColor: splashBgColor || '#090B10',
+        duration: Number($('splashDurationSlider')?.value || 800),
+        exitAnimation: $('splashExitAnim')?.value || 'fade'
+      }));
+      formData.append('webSettings', JSON.stringify({
+        mixedContent: $('mixedContentMode')?.value || 'always_allow',
+        hardwareAccelerated: $('toggleHardwareAccel')?.checked !== false,
+        domStorage: $('toggleDomStorage')?.checked !== false,
+        webgl: $('toggleWebGL')?.checked !== false,
+        debugging: $('toggleWebDebugging')?.checked !== false
+      }));
       formData.append('version', $('appVersion').value.trim() || '1.0.0');
       formData.append('orientation', $('orientation').value);
-      formData.append('target', $('buildTarget').value);
+      formData.append('target', buildTargetVal);
       formData.append('release', String(requiresRelease));
       formData.append('keystorePassword', requiresRelease ? $('keystorePassword').value : '');
       formData.append('sourceMode', sourceMode);
-      if (sourceMode === 'live_url') formData.append('liveUrl', liveUrl);
+      if (sourceMode === 'live_url') {
+        formData.append('liveUrl', liveUrl);
+        formData.append('allowedHosts', ($('liveAllowedHosts')?.value || '').trim());
+      }
       if (sourceMode === 'zip_url') formData.append('zipUrl', zipUrl);
       if (iconDataUrl) formData.append('files', await getCroppedIconBlob(), 'icon.png');
       if (requiresRelease) formData.append('files', $('keystoreFile').files[0], 'nitron-release.keystore');
@@ -3862,6 +4643,7 @@
           }
           button.disabled = false; button.innerHTML = buildButtonLabel();
           await saveCurrentProject();
+          notifyParentSnapshot('build', `Build ${($('buildTarget').value || 'apk').toUpperCase()} v${$('appVersion').value.trim() || '1.0.0'}`);
           toast('Build completed!');
         } else if (String(message).startsWith('BUILD_ERROR:')) {
           completed = true; source.close(); $('terminalStatus').textContent = 'FAILED';
@@ -3875,7 +4657,7 @@
           const statusResponse = await fetch(`/api/jobs/${encodeURIComponent(data.id)}`);
           const statusData = await statusResponse.json();
           if (statusData.status === 'done') {
-            $('terminalStatus').textContent = 'COMPLETE'; $('downloadLink').href = statusData.downloadUrl || statusData.apk_url; $('downloadWrap').style.display = 'block'; await saveCurrentProject();
+            $('terminalStatus').textContent = 'COMPLETE'; $('downloadLink').href = statusData.downloadUrl || statusData.apk_url; $('downloadWrap').style.display = 'block'; await saveCurrentProject(); notifyParentSnapshot('build', `Build ${($('buildTarget').value || 'apk').toUpperCase()} v${$('appVersion').value.trim() || '1.0.0'}`);
           } else if (statusData.status === 'error') {
             $('terminalStatus').textContent = 'FAILED'; appendLog(`BUILD_ERROR: ${statusData.error || 'The build failed.'}`); if (statusData.diagnostic) statusData.diagnostic.split('\n').forEach(line => appendLog(line));
           } else { $('terminalStatus').textContent = 'CONNECTION LOST'; appendLog('Build log connection was interrupted.'); }
@@ -3895,6 +4677,1156 @@
   applyMaskShape('squircle');
   updateSourceMode();
   updateSidebarAndPreflight();
+
+  // ── PHASE 1: ENTERPRISE ANDROID SUITE JS LOGIC ─────────────────────────────
+  
+  // Step 3 Subtab Pane Navigation
+  document.querySelectorAll('[data-pane-group="step3"] .subtab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-pane-group="step3"] .subtab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      const targetPane = btn.dataset.targetPane;
+      document.querySelectorAll('#androidCard [data-pane]').forEach(p => {
+        const match = p.dataset.pane === targetPane;
+        p.classList.toggle('pane-active', match);
+        p.style.display = match ? 'grid' : 'none';
+      });
+      if (targetPane === 'step3-perms') updatePermissionRiskAudit();
+      if (targetPane === 'step3-deeplink') updateAssetLinksPreview();
+    });
+  });
+
+  // Deep Link Configuration
+  function getDeepLinkConfig() {
+    const scheme = ($('deepLinkScheme')?.value || '').trim();
+    const host = ($('deepLinkHost')?.value || '').trim();
+    const pathPrefix = ($('deepLinkPath')?.value || '').trim();
+    const appHost = ($('appLinkHost')?.value || '').trim();
+    const autoVerify = $('autoVerifyLinks')?.checked !== false;
+
+    const filters = [];
+    if (scheme) {
+      filters.push({ scheme, host: host || undefined, pathPrefix: pathPrefix || undefined, autoVerify: false });
+    }
+    if (appHost) {
+      filters.push({ scheme: 'https', host: appHost, pathPrefix: pathPrefix || undefined, autoVerify });
+    }
+    return filters;
+  }
+
+  function updateAssetLinksPreview() {
+    const pkg = $('packageName')?.value.trim() || 'com.forgeapps.myapp';
+    const sha256 = $('fpSha256')?.textContent.trim() || '61:ED:37:7E:85:D3:86:A8:DF:EE:6B:86:4B:D8:5B:0B:FA:A5:AF:81:4A:2C:28:44:8C:7C:27:0B:45:9F:8B:53';
+    const json = [{
+      relation: ['delegate_permission/common.handle_all_urls'],
+      target: {
+        namespace: 'android_app',
+        package_name: pkg,
+        sha256_cert_fingerprints: [sha256]
+      }
+    }];
+    if ($('assetLinksPreview')) {
+      $('assetLinksPreview').textContent = JSON.stringify(json, null, 2);
+    }
+  }
+
+  $('deepLinkScheme')?.addEventListener('input', () => {
+    const s = $('deepLinkScheme').value.trim() || 'myapp';
+    const h = $('deepLinkHost').value.trim() || 'open';
+    if ($('schemePreviewLabel')) $('schemePreviewLabel').textContent = s + '://' + h + '/*';
+    if ($('simIntentUrl')) $('simIntentUrl').value = s + '://' + h + '/profile';
+  });
+  $('deepLinkHost')?.addEventListener('input', () => {
+    const s = $('deepLinkScheme').value.trim() || 'myapp';
+    const h = $('deepLinkHost').value.trim() || 'open';
+    if ($('schemePreviewLabel')) $('schemePreviewLabel').textContent = s + '://' + h + '/*';
+  });
+  $('copyAssetLinksBtn')?.addEventListener('click', () => {
+    const text = $('assetLinksPreview')?.textContent;
+    if (text) {
+      navigator.clipboard.writeText(text).then(() => toast('assetlinks.json copied to clipboard!'));
+    }
+  });
+
+  // Android 12+ Splash Screen Studio
+  let splashBgColor = '#090B10';
+  document.querySelectorAll('[data-splash-bg]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-splash-bg]').forEach(b => b.classList.toggle('active', b === btn));
+      splashBgColor = btn.dataset.splashBg;
+      applySplashSettings();
+    });
+  });
+  $('splashCustomColor')?.addEventListener('input', e => {
+    splashBgColor = e.target.value;
+    applySplashSettings();
+  });
+  $('splashDurationSlider')?.addEventListener('input', e => {
+    if ($('splashDurationVal')) $('splashDurationVal').textContent = e.target.value + ' ms';
+  });
+
+  function applySplashSettings() {
+    if ($('splashMiniPhone')) $('splashMiniPhone').style.backgroundColor = splashBgColor;
+    if ($('splashColorHex')) $('splashColorHex').textContent = splashBgColor;
+    if ($('simSplashOverlay')) $('simSplashOverlay').style.backgroundColor = splashBgColor;
+    const initial = ($('appName')?.value.trim() || 'My App').charAt(0).toUpperCase();
+    if ($('splashMiniInitial')) $('splashMiniInitial').textContent = initial;
+    if ($('splashMiniBrand')) $('splashMiniBrand').textContent = $('appName')?.value.trim() || 'My App';
+    if ($('simSplashCenterText')) $('simSplashCenterText').textContent = initial;
+    
+    // Icon image sync
+    const hasIcon = !!iconDataUrl;
+    if ($('splashMiniImg')) {
+      $('splashMiniImg').style.display = hasIcon ? 'block' : 'none';
+      if (hasIcon) $('splashMiniImg').src = iconDataUrl;
+    }
+    if ($('splashMiniInitial')) $('splashMiniInitial').style.display = hasIcon ? 'none' : 'block';
+    if ($('simSplashCenterImg')) {
+      $('simSplashCenterImg').style.display = hasIcon ? 'block' : 'none';
+      if (hasIcon) $('simSplashCenterImg').src = iconDataUrl;
+    }
+    if ($('simSplashCenterText')) $('simSplashCenterText').style.display = hasIcon ? 'none' : 'block';
+  }
+
+  function playSplashPreviewAnimation() {
+    const overlay = $('simSplashOverlay');
+    const icon = $('simSplashCenterIcon');
+    if (!overlay || !icon) return;
+
+    applySplashSettings();
+    overlay.style.display = 'flex';
+    overlay.style.opacity = '1';
+    overlay.style.transform = 'scale(1)';
+    icon.style.transform = 'scale(0.8)';
+
+    setTimeout(() => {
+      icon.style.transition = 'transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)';
+      icon.style.transform = 'scale(1.05)';
+    }, 50);
+
+    const duration = Number($('splashDurationSlider')?.value || 800);
+    const exitAnim = $('splashExitAnim')?.value || 'fade';
+
+    setTimeout(() => {
+      if (exitAnim === 'slide') {
+        overlay.style.transform = 'translateY(100%)';
+        overlay.style.opacity = '0';
+      } else if (exitAnim === 'zoom') {
+        overlay.style.transform = 'scale(1.3)';
+        overlay.style.opacity = '0';
+      } else if (exitAnim === 'none') {
+        overlay.style.display = 'none';
+      } else {
+        overlay.style.opacity = '0';
+      }
+      setTimeout(() => { overlay.style.display = 'none'; }, 450);
+    }, duration);
+  }
+
+  $('testSplashBtn')?.addEventListener('click', () => {
+    activateStage('previewCard');
+    setTimeout(playSplashPreviewAnimation, 200);
+  });
+  $('simTestSplashBtn')?.addEventListener('click', playSplashPreviewAnimation);
+
+  $('viewSplashXmlBtn')?.addEventListener('click', () => {
+    const bg = splashBgColor || '#090B10';
+    const dur = $('splashDurationSlider')?.value || 800;
+    const xml = '<!-- res/values-v31/styles.xml (Android 12+ Splash Screen API) -->\n<resources>\n    <style name="Theme.App.Starting" parent="Theme.SplashScreen">\n        <item name="windowSplashScreenBackground">' + bg + '</item>\n        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>\n        <item name="windowSplashScreenAnimationDuration">' + dur + '</item>\n        <item name="postSplashScreenTheme">@style/Theme.App</item>\n    </style>\n</resources>';
+    alert(xml);
+  });
+
+  // Play Store Permission Risk Scorer
+  function updatePermissionRiskAudit() {
+    const selected = getSelectedPermissions();
+    const policyRisks = {
+      ACCESS_BACKGROUND_LOCATION: { title: 'Background Location', level: 'critical', desc: 'Google Play strictly regulates background location. Requires prominent disclosure + Play Console declaration form.' },
+      READ_SMS: { title: 'Read SMS', level: 'critical', desc: 'SMS policy restricted. Prohibited unless app is default SMS handler.' },
+      SEND_SMS: { title: 'Send SMS', level: 'critical', desc: 'SMS policy restricted. Prohibited unless app is default SMS handler.' },
+      RECEIVE_SMS: { title: 'Receive SMS', level: 'critical', desc: 'SMS policy restricted. Use WebOTP API instead.' },
+      MANAGE_EXTERNAL_STORAGE: { title: 'All Files Access', level: 'critical', desc: 'Scoped storage restricted. Allowed only for certified file managers.' },
+      READ_CONTACTS: { title: 'Read Contacts', level: 'high', desc: 'Personal data access. Requires prominent disclosure modal + privacy policy link.' },
+      WRITE_CONTACTS: { title: 'Write Contacts', level: 'high', desc: 'Personal data access. Explicit user consent required.' },
+      SCHEDULE_EXACT_ALARM: { title: 'Exact Alarms', level: 'high', desc: 'Android 14 battery policy. Declare specific clock/timer use case.' },
+      USE_EXACT_ALARM: { title: 'Use Exact Alarms', level: 'critical', desc: 'Restricted to primary alarm clock apps.' },
+      CAMERA: { title: 'Camera', level: 'medium', desc: 'Hardware sensor access. Runtime disclosure required.' },
+      RECORD_AUDIO: { title: 'Microphone', level: 'medium', desc: 'Audio recording. Prominent privacy disclosure required.' }
+    };
+
+    let penalty = 0;
+    let criticalCount = 0;
+    const alerts = [];
+
+    selected.forEach(p => {
+      const clean = p.replace('android.permission.', '');
+      if (policyRisks[clean]) {
+        const item = policyRisks[clean];
+        if (item.level === 'critical') { penalty += 35; criticalCount++; }
+        else if (item.level === 'high') { penalty += 20; }
+        else { penalty += 8; }
+        alerts.push(item);
+      }
+    });
+
+    const score = Math.max(0, 100 - penalty);
+    const badge = $('riskBadge');
+    if (badge) {
+      if (criticalCount > 0 || score <= 40) {
+        badge.className = 'risk-badge critical';
+        badge.textContent = 'Score: ' + score + '/100 · Critical Attention';
+      } else if (score <= 65) {
+        badge.className = 'risk-badge high';
+        badge.textContent = 'Score: ' + score + '/100 · High Risk Policy';
+      } else if (score <= 85) {
+        badge.className = 'risk-badge moderate';
+        badge.textContent = 'Score: ' + score + '/100 · Moderate Risk';
+      } else {
+        badge.className = 'risk-badge low';
+        badge.textContent = 'Score: ' + score + '/100 · Low Risk';
+      }
+    }
+
+    const container = $('riskAlertContainer');
+    if (container) {
+      if (!alerts.length) {
+        container.innerHTML = '<div class="field-hint" style="color:var(--emerald)">✓ No high-risk or policy-restricted permissions selected. Your app is in the safe zone for standard Google Play automated review.</div>';
+      } else {
+        container.innerHTML = alerts.map(a => 
+          '<div class="risk-alert-card ' + (a.level === 'critical' ? 'critical' : 'warn') + '">' +
+            '<strong>' + (a.level === 'critical' ? '🚨 [CRITICAL POLICY RISK] ' : '⚠️ [POLICY NOTICE] ') + a.title + '</strong>' +
+            '<span>' + a.desc + '</span>' +
+          '</div>'
+        ).join('');
+      }
+    }
+  }
+
+  // Deep Link Simulator in Device Simulator
+  $('simSendIntentBtn')?.addEventListener('click', () => {
+    const url = $('simIntentUrl')?.value.trim() || 'myapp://open';
+    const iframe = $('previewIframe');
+    if (iframe && iframe.contentWindow) {
+      iframe.contentWindow.postMessage({ type: 'forge-sim-deep-link', url }, '*');
+      logSim('[Deep Link Intent] Action: android.intent.action.VIEW, Data: ' + url);
+      toast('Dispatched intent: ' + url);
+    }
+  });
+
+  // Keystore Fingerprint Inspector
+  async function refreshKeystoreFingerprints() {
+    const fileInput = $('keystoreFile');
+    const hasFile = fileInput && fileInput.files && fileInput.files[0];
+    const password = $('keystorePassword')?.value || '';
+    const packageName = $('packageName')?.value.trim() || 'com.forgeapps.myapp';
+
+    try {
+      const fd = new FormData();
+      if (hasFile) fd.append('keystore', fileInput.files[0]);
+      fd.append('password', password);
+      fd.append('packageName', packageName);
+
+      const res = await fetch('/api/keystore/inspect', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data && data.inspection) {
+        const insp = data.inspection;
+        if ($('fpSha256')) $('fpSha256').textContent = insp.sha256;
+        if ($('fpSha1')) $('fpSha1').textContent = insp.sha1;
+        if ($('fpMd5')) $('fpMd5').textContent = insp.md5;
+        if ($('fpTypeLabel')) $('fpTypeLabel').textContent = 'Type: ' + insp.type;
+        if ($('fpAliasLabel')) $('fpAliasLabel').textContent = 'alias: ' + insp.alias;
+        updateAssetLinksPreview();
+      }
+    } catch (_) {}
+  }
+
+  $('inspectKeystoreBtn')?.addEventListener('click', refreshKeystoreFingerprints);
+  $('keystoreFile')?.addEventListener('change', () => {
+    refreshKeystoreStatus();
+    refreshKeystoreFingerprints();
+  });
+
+  document.querySelectorAll('[data-copy]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.copy;
+      const val = $(targetId)?.textContent;
+      if (val) {
+        navigator.clipboard.writeText(val).then(() => toast('Copied to clipboard!'));
+      }
+    });
+  });
+
+  // ── PHASE 2: PLAY STORE MARKETING & CROSS-PLATFORM PWA STUDIO ──────────────
+
+  function activateStep5Pane(targetPane) {
+    document.querySelectorAll('[data-pane-group="step5"] .subtab-btn').forEach(b => b.classList.toggle('active', b.dataset.targetPane === targetPane));
+    document.querySelectorAll('#exportCard [data-pane]').forEach(p => {
+      const match = p.dataset.pane === targetPane;
+      p.classList.toggle('pane-active', match);
+      p.style.display = match ? 'grid' : 'none';
+    });
+    if (targetPane === 'step5-feature') renderFeatureGraphic();
+    if (targetPane === 'step5-mockup') renderDeviceMockup();
+    if (targetPane === 'step5-listing') updateStoreListingPreview();
+    if (targetPane === 'step5-pwa') updatePwaPreviews();
+  }
+
+  document.querySelectorAll('[data-pane-group="step5"] .subtab-btn').forEach(btn => {
+    btn.addEventListener('click', () => activateStep5Pane(btn.dataset.targetPane));
+  });
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+  }
+
+  function wrapCanvasText(ctx, text, maxWidth) {
+    const words = String(text || '').split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+    for (const word of words) {
+      const test = line ? line + ' ' + word : word;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function loadHtmlImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  // 1. Play Store Feature Graphic Generator (1024x500)
+  let fgRenderSeq = 0;
+  async function renderFeatureGraphic() {
+    const canvas = $('fgCanvas');
+    if (!canvas) return;
+    const seq = ++fgRenderSeq;
+    const ctx = canvas.getContext('2d');
+    const W = 1024, H = 500;
+
+    const appName = ($('fgTitle')?.value || '').trim() || ($('appName')?.value || '').trim() || 'My App';
+    const tagline = ($('fgTagline')?.value || '').trim() || 'Fast, native-grade mobile experience.';
+    const badge = ($('fgBadge')?.value || '').trim();
+    const c1 = $('fgColor1')?.value || '#131129';
+    const c2 = $('fgColor2')?.value || '#3b2f8f';
+    const layout = $('fgLayout')?.value || 'split';
+
+    let iconImg = null;
+    if (iconDataUrl) {
+      try { iconImg = await loadHtmlImage(iconDataUrl); } catch (_) {}
+    }
+    if (seq !== fgRenderSeq) return;
+
+    // Opaque 24-bit backdrop gradient
+    const grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, c1);
+    grad.addColorStop(1, c2);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle geometric studio grid
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+    ctx.lineWidth = 1;
+    for (let x = 40; x < W; x += 64) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = 40; y < H; y += 64) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    // Soft ambient radial glow
+    const glow = ctx.createRadialGradient(W * 0.78, H * 0.3, 20, W * 0.78, H * 0.3, 420);
+    glow.addColorStop(0, 'rgba(124, 110, 255, 0.36)');
+    glow.addColorStop(1, 'rgba(124, 110, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    const drawAppIcon = (x, y, size, radius) => {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = 30;
+      ctx.shadowOffsetY = 14;
+      roundRectPath(ctx, x, y, size, size, radius);
+      ctx.fillStyle = '#141928';
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      roundRectPath(ctx, x, y, size, size, radius);
+      ctx.clip();
+      if (iconImg) {
+        ctx.drawImage(iconImg, x, y, size, size);
+      } else {
+        const ig = ctx.createLinearGradient(x, y, x + size, y + size);
+        ig.addColorStop(0, '#7c6eff');
+        ig.addColorStop(1, '#38bdf8');
+        ctx.fillStyle = ig;
+        ctx.fillRect(x, y, size, size);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `800 ${Math.round(size * 0.46)}px "Plus Jakarta Sans", system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(appName.slice(0, 1).toUpperCase(), x + size / 2, y + size / 2 + 2);
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2.5;
+      roundRectPath(ctx, x, y, size, size, radius);
+      ctx.stroke();
+    };
+
+    if (layout === 'center') {
+      drawAppIcon(W / 2 - 72, 66, 144, 34);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 54px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(appName, W / 2, 290, W - 120);
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.88)';
+      ctx.font = '500 25px "Inter", system-ui, sans-serif';
+      ctx.fillText(tagline, W / 2, 344, W - 160);
+      if (badge) {
+        ctx.font = '700 14px "JetBrains Mono", monospace';
+        const bw = ctx.measureText(badge).width + 34;
+        roundRectPath(ctx, W / 2 - bw / 2, 382, bw, 34, 17);
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#e0e7ff';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badge, W / 2, 399);
+      }
+    } else if (layout === 'editorial') {
+      roundRectPath(ctx, 56, 56, W - 112, H - 112, 26);
+      ctx.fillStyle = 'rgba(9, 11, 18, 0.56)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      drawAppIcon(112, H / 2 - 96, 192, 44);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      if (badge) {
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '700 15px "JetBrains Mono", monospace';
+        ctx.fillText(badge, 352, 162);
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 56px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(appName, 352, 232, 560);
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.88)';
+      ctx.font = '500 24px "Inter", system-ui, sans-serif';
+      const lines = wrapCanvasText(ctx, tagline, 540).slice(0, 2);
+      lines.forEach((l, i) => ctx.fillText(l, 352, 286 + i * 36));
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+      ctx.font = '600 16px "JetBrains Mono", monospace';
+      ctx.fillText(($('packageName')?.value || 'com.forgeapps.myapp') + '  ·  v' + ($('appVersion')?.value || '1.0.0'), 352, 398);
+    } else {
+      // Split Left
+      drawAppIcon(88, H / 2 - 108, 216, 48);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      if (badge) {
+        ctx.font = '700 14px "JetBrains Mono", monospace';
+        const bw = ctx.measureText(badge).width + 28;
+        roundRectPath(ctx, 356, 130, bw, 32, 16);
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#c7d2fe';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badge, 370, 146);
+      }
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 62px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(appName, 356, 242, 580);
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
+      ctx.font = '500 26px "Inter", system-ui, sans-serif';
+      const lines = wrapCanvasText(ctx, tagline, 580).slice(0, 2);
+      lines.forEach((l, i) => ctx.fillText(l, 356, 298 + i * 38));
+    }
+  }
+
+  document.querySelectorAll('#fgPresetRow .p2-swatch').forEach(sw => {
+    sw.addEventListener('click', () => {
+      document.querySelectorAll('#fgPresetRow .p2-swatch').forEach(s => s.classList.toggle('active', s === sw));
+      if ($('fgColor1')) $('fgColor1').value = sw.dataset.fgC1;
+      if ($('fgColor2')) $('fgColor2').value = sw.dataset.fgC2;
+      renderFeatureGraphic();
+    });
+  });
+
+  ['fgTitle', 'fgTagline', 'fgBadge', 'fgColor1', 'fgColor2', 'fgLayout'].forEach(id => {
+    $(id)?.addEventListener('input', renderFeatureGraphic);
+    $(id)?.addEventListener('change', renderFeatureGraphic);
+  });
+
+  $('fgSyncBrandBtn')?.addEventListener('click', () => {
+    if ($('fgTitle')) $('fgTitle').value = ($('appName')?.value || '').trim() || 'My App';
+    renderFeatureGraphic();
+    toast('Synced feature graphic with brand identity.');
+  });
+
+  $('downloadFeatureGraphicBtn')?.addEventListener('click', () => {
+    const canvas = $('fgCanvas');
+    if (!canvas) return;
+    renderFeatureGraphic().then(() => {
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        const safe = (($('appName')?.value || 'app').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-') || 'app');
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safe}-feature-graphic-1024x500.png`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        toast('Downloaded 1024×500 Feature Graphic PNG.');
+      }, 'image/png');
+    });
+  });
+
+  // 2. Device Screenshot Mockup Generator
+  let capturedScreenImage = null;
+
+  async function captureLiveSimulatorToImage() {
+    const iframe = $('previewIframe');
+    if (!iframe) return null;
+    try {
+      const doc = iframe.contentDocument;
+      if (doc && doc.body) {
+        // If app renders inside a primary canvas (e.g. game), capture it directly
+        const innerCanvas = doc.querySelector('canvas');
+        if (innerCanvas && innerCanvas.width > 0 && innerCanvas.height > 0) {
+          const img = await loadHtmlImage(innerCanvas.toDataURL('image/png'));
+          return { img, source: 'Live Simulator Canvas' };
+        }
+        // Otherwise capture same-origin HTML screen via an offscreen canvas summary of visible DOM
+        const w = 412, h = 915;
+        const off = document.createElement('canvas');
+        off.width = w; off.height = h;
+        const octx = off.getContext('2d');
+        const bg = doc.defaultView?.getComputedStyle(doc.body).backgroundColor || '#090b10';
+        octx.fillStyle = (bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') ? '#090b10' : bg;
+        octx.fillRect(0, 0, w, h);
+
+        // Render top heading, paragraphs, and cards captured from DOM
+        const heading = doc.querySelector('h1, h2, header, [class*="title"]')?.textContent?.trim() || doc.title || ($('appName')?.value || 'My App');
+        const bodyText = Array.from(doc.querySelectorAll('p, h3, button, li'))
+          .map(el => el.textContent?.trim())
+          .filter(Boolean)
+          .slice(0, 6);
+
+        const fgColor = doc.defaultView?.getComputedStyle(doc.body).color || '#f8fafc';
+        octx.fillStyle = fgColor;
+        octx.font = '700 28px system-ui, sans-serif';
+        octx.textAlign = 'center';
+        const hLines = wrapCanvasText(octx, heading, w - 56).slice(0, 3);
+        hLines.forEach((l, i) => octx.fillText(l, w / 2, 160 + i * 36));
+
+        octx.fillStyle = 'rgba(124, 110, 255, 0.16)';
+        roundRectPath(octx, 32, 280, w - 64, 340, 20);
+        octx.fill();
+        octx.strokeStyle = 'rgba(124, 110, 255, 0.35)';
+        octx.lineWidth = 2;
+        octx.stroke();
+
+        octx.fillStyle = fgColor;
+        octx.font = '500 17px system-ui, sans-serif';
+        bodyText.forEach((line, i) => {
+          octx.fillText(line.slice(0, 36), w / 2, 340 + i * 44, w - 96);
+        });
+
+        const img = await loadHtmlImage(off.toDataURL('image/png'));
+        return { img, source: 'Live Simulator Snapshot' };
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  async function renderDeviceMockup() {
+    const canvas = $('mockupCanvas');
+    if (!canvas) return;
+    const preset = $('mockupDeviceSelect')?.value || 'phone';
+    const headline = ($('mockupHeadline')?.value || '').trim() || 'Built for speed & simplicity';
+    const pill = ($('mockupBadge')?.value || '').trim();
+    const theme = $('mockupTheme')?.value || 'indigo';
+
+    const dims = preset === 'tablet'
+      ? { cw: 1400, ch: 1800, dw: 940, dh: 1360, r: 44, bezel: 28, label: '1400×1800 · Tablet' }
+      : (preset === 'compact'
+        ? { cw: 1080, ch: 1920, dw: 680, dh: 1440, r: 52, bezel: 22, label: '1080×1920 · Compact' }
+        : { cw: 1080, ch: 1920, dw: 720, dh: 1540, r: 58, bezel: 24, label: '1080×1920 · Phone' });
+
+    canvas.width = dims.cw;
+    canvas.height = dims.ch;
+    if ($('mockupDimsLabel')) $('mockupDimsLabel').textContent = dims.label;
+
+    const ctx = canvas.getContext('2d');
+    const themes = {
+      indigo: ['#0a0d1a', '#312e81'],
+      emerald: ['#041512', '#065f46'],
+      slate: ['#090b10', '#1e293b'],
+      sunset: ['#1a0b16', '#9a3412']
+    };
+    const [bg1, bg2] = themes[theme] || themes.indigo;
+    const bgGrad = ctx.createLinearGradient(0, 0, dims.cw, dims.ch);
+    bgGrad.addColorStop(0, bg1);
+    bgGrad.addColorStop(1, bg2);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, dims.cw, dims.ch);
+
+    // Optional Marketing Pill & Headline
+    let curY = 86;
+    ctx.textAlign = 'center';
+    if (pill) {
+      ctx.font = '700 24px "JetBrains Mono", monospace';
+      const pw = ctx.measureText(pill).width + 52;
+      roundRectPath(ctx, dims.cw / 2 - pw / 2, curY, pw, 48, 24);
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#c7d2fe';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(pill, dims.cw / 2, curY + 24);
+      curY += 74;
+    }
+
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 ${preset === 'tablet' ? 62 : 58}px "Plus Jakarta Sans", system-ui, sans-serif`;
+    const hLines = wrapCanvasText(ctx, headline, dims.cw - 140).slice(0, 2);
+    hLines.forEach((l, i) => ctx.fillText(l, dims.cw / 2, curY + 48 + i * 70));
+
+    // Device Chassis
+    const dx = Math.round((dims.cw - dims.dw) / 2);
+    const dy = dims.ch - dims.dh + 70;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.65)';
+    ctx.shadowBlur = 70;
+    ctx.shadowOffsetY = 24;
+    roundRectPath(ctx, dx, dy, dims.dw, dims.dh, dims.r);
+    ctx.fillStyle = '#111622';
+    ctx.fill();
+    ctx.restore();
+
+    // Titanium outer rim highlight
+    ctx.strokeStyle = 'rgba(255,255,255,0.24)';
+    ctx.lineWidth = 4;
+    roundRectPath(ctx, dx, dy, dims.dw, dims.dh, dims.r);
+    ctx.stroke();
+
+    // Screen Inner Viewport
+    const sx = dx + dims.bezel;
+    const sy = dy + dims.bezel;
+    const sw = dims.dw - dims.bezel * 2;
+    const sh = dims.dh - dims.bezel * 2;
+    const sr = Math.max(18, dims.r - dims.bezel + 6);
+
+    ctx.save();
+    roundRectPath(ctx, sx, sy, sw, sh, sr);
+    ctx.clip();
+
+    if (capturedScreenImage) {
+      // Cover-fit captured image cleanly inside screen
+      const scale = Math.max(sw / capturedScreenImage.width, sh / capturedScreenImage.height);
+      const iw = capturedScreenImage.width * scale;
+      const ih = capturedScreenImage.height * scale;
+      ctx.drawImage(capturedScreenImage, sx + (sw - iw) / 2, sy + (sh - ih) / 2, iw, ih);
+    } else {
+      // Branded live mock fallback screen
+      const appTitle = ($('appName')?.value || '').trim() || 'My App';
+      const pkgId = ($('packageName')?.value || '').trim() || 'com.forgeapps.myapp';
+      ctx.fillStyle = splashBgColor || '#090b10';
+      ctx.fillRect(sx, sy, sw, sh);
+
+      ctx.fillStyle = 'rgba(124, 110, 255, 0.16)';
+      roundRectPath(ctx, sx + 48, sy + 160, sw - 96, sh * 0.45, 32);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(124, 110, 255, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      if (iconDataUrl) {
+        try {
+          const iconImg = await loadHtmlImage(iconDataUrl);
+          const isz = 160;
+          ctx.save();
+          roundRectPath(ctx, sx + sw / 2 - isz / 2, sy + 240, isz, isz, 38);
+          ctx.clip();
+          ctx.drawImage(iconImg, sx + sw / 2 - isz / 2, sy + 240, isz, isz);
+          ctx.restore();
+        } catch (_) {}
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 48px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(appTitle, sx + sw / 2, sy + 490, sw - 120);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '500 24px "JetBrains Mono", monospace';
+      ctx.fillText(pkgId, sx + sw / 2, sy + 545, sw - 120);
+    }
+
+    // Top Android punch-hole camera
+    ctx.fillStyle = '#07090f';
+    ctx.beginPath();
+    ctx.arc(sx + sw / 2, sy + 26, preset === 'tablet' ? 10 : 13, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bottom navigation pill
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    roundRectPath(ctx, sx + sw / 2 - 90, sy + sh - 28, 180, 7, 4);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  $('captureSimScreenBtn')?.addEventListener('click', async () => {
+    const cap = await captureLiveSimulatorToImage();
+    if (cap && cap.img) {
+      capturedScreenImage = cap.img;
+      if ($('mockupCaptureHint')) $('mockupCaptureHint').textContent = '✓ Captured: ' + cap.source;
+      toast('Captured live Device Simulator screen!');
+    } else {
+      capturedScreenImage = null;
+      if ($('mockupCaptureHint')) $('mockupCaptureHint').textContent = 'Live URL is cross-origin; rendered branded preview or upload an image.';
+      toast('Cross-origin simulator rendered with branded frame.');
+    }
+    renderDeviceMockup();
+  });
+
+  $('mockupUploadInput')?.addEventListener('change', async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        capturedScreenImage = await loadHtmlImage(String(reader.result));
+        if ($('mockupCaptureHint')) $('mockupCaptureHint').textContent = '✓ Loaded image: ' + file.name;
+        renderDeviceMockup();
+      } catch (_) { toast('Could not decode uploaded screenshot.'); }
+    };
+    reader.readAsDataURL(file);
+  });
+
+  ['mockupDeviceSelect', 'mockupHeadline', 'mockupBadge', 'mockupTheme'].forEach(id => {
+    $(id)?.addEventListener('input', renderDeviceMockup);
+    $(id)?.addEventListener('change', renderDeviceMockup);
+  });
+
+  $('downloadMockupPngBtn')?.addEventListener('click', () => {
+    const canvas = $('mockupCanvas');
+    if (!canvas) return;
+    renderDeviceMockup().then(() => {
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        const safe = (($('appName')?.value || 'app').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-') || 'app');
+        const preset = $('mockupDeviceSelect')?.value || 'phone';
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safe}-${preset}-mockup.png`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        toast('Downloaded framed device screenshot PNG.');
+      }, 'image/png');
+    });
+  });
+
+  // 3. Store Listing Metadata & Changelog Copywriter
+  const LISTING_TEMPLATES = {
+    saas: {
+      short: 'Fast, lightweight productivity suite designed for seamless mobile workflow.',
+      full: 'Stay organized and work faster anywhere with an intuitive, responsive mobile experience.\n\nKEY FEATURES:\n• Instant launch & offline-ready caching\n• Clean dark-mode interface crafted for clarity\n• Adaptive Android 12+ splash screen & deep-link support\n• Zero bloat, privacy-respecting design',
+      notes: '• Enhanced startup performance and offline resilience\n• Improved Android navigation bar & deep-link routing\n• UI refinements and stability fixes'
+    },
+    game: {
+      short: 'Play instant arcade challenges with crisp 60fps controls and zero lag.',
+      full: 'Jump straight into fast-paced arcade action right on your Android device.\n\nHIGHLIGHTS:\n• Smooth hardware-accelerated WebGL & Canvas graphics\n• Fullscreen immersive mode with haptic feedback\n• Instant offline play anytime\n• Optimized battery & touch responsiveness',
+      notes: '• Added smoother frame pacing with GPU hardware acceleration\n• Improved touch controls and audio responsiveness\n• Bug fixes and gameplay polish'
+    },
+    tracker: {
+      short: 'Track daily goals, notes, and milestones privately on your device.',
+      full: 'Keep your personal routines, checklists, and milestones organized in one fast companion app.\n\nWHY YOU WILL LOVE IT:\n• Instant local-first storage with zero lag\n• Clean daily summaries and quick capture\n• Designed for effortless one-handed mobile use',
+      notes: '• Refined daily dashboard layout\n• Faster local persistence and export reliability\n• Minor visual adjustments'
+    }
+  };
+
+  function updateStoreListingPreview() {
+    const shortEl = $('listingShortDesc');
+    const fullEl = $('listingFullDesc');
+    const notesEl = $('listingReleaseNotes');
+    if (!shortEl || !fullEl || !notesEl) return;
+
+    const sLen = shortEl.value.length;
+    const fLen = fullEl.value.length;
+    const nLen = notesEl.value.length;
+
+    if ($('shortDescCounter')) {
+      $('shortDescCounter').textContent = `${sLen} / 80`;
+      $('shortDescCounter').classList.toggle('limit', sLen >= 72);
+    }
+    if ($('fullDescCounter')) {
+      $('fullDescCounter').textContent = `${fLen} / 4000`;
+      $('fullDescCounter').classList.toggle('limit', fLen >= 3800);
+    }
+    if ($('releaseNotesCounter')) {
+      $('releaseNotesCounter').textContent = `${nLen} / 500`;
+      $('releaseNotesCounter').classList.toggle('limit', nLen >= 460);
+    }
+
+    const ver = ($('appVersion')?.value || '1.0.0').trim();
+    const notesText = notesEl.value.trim() || `• Release v${ver}\n• Performance & stability improvements`;
+    if ($('changelogXmlPreview')) {
+      $('changelogXmlPreview').textContent = `<en-US>\nRelease v${ver}\n${notesText}\n</en-US>`;
+    }
+  }
+
+  $('listingTemplateSelect')?.addEventListener('change', e => {
+    const tpl = LISTING_TEMPLATES[e.target.value];
+    if (!tpl) return;
+    if ($('listingShortDesc')) $('listingShortDesc').value = tpl.short.slice(0, 80);
+    if ($('listingFullDesc')) $('listingFullDesc').value = tpl.full;
+    if ($('listingReleaseNotes')) $('listingReleaseNotes').value = tpl.notes;
+    updateStoreListingPreview();
+    toast('Applied Play Store listing template.');
+  });
+
+  ['listingShortDesc', 'listingFullDesc', 'listingReleaseNotes', 'appVersion'].forEach(id => {
+    $(id)?.addEventListener('input', updateStoreListingPreview);
+  });
+
+  $('copyChangelogBtn')?.addEventListener('click', () => {
+    const txt = $('changelogXmlPreview')?.textContent || '';
+    navigator.clipboard.writeText(txt).then(() => toast('Copied <en-US> changelog XML!'));
+  });
+  $('copyShortDescBtn')?.addEventListener('click', () => {
+    navigator.clipboard.writeText($('listingShortDesc')?.value || '').then(() => toast('Copied Short Description!'));
+  });
+  $('copyFullDescBtn')?.addEventListener('click', () => {
+    navigator.clipboard.writeText($('listingFullDesc')?.value || '').then(() => toast('Copied Full Description!'));
+  });
+  $('exportListingTxtBtn')?.addEventListener('click', () => {
+    const appName = ($('appName')?.value || 'My App').trim();
+    const content = [
+      `APP NAME: ${appName}`,
+      `PACKAGE ID: ${($('packageName')?.value || 'com.forgeapps.myapp').trim()}`,
+      `VERSION: ${($('appVersion')?.value || '1.0.0').trim()}`,
+      '',
+      '=== SHORT DESCRIPTION (max 80) ===',
+      $('listingShortDesc')?.value || '',
+      '',
+      '=== FULL DESCRIPTION (max 4000) ===',
+      $('listingFullDesc')?.value || '',
+      '',
+      '=== RELEASE NOTES ===',
+      $('changelogXmlPreview')?.textContent || ''
+    ].join('\n');
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${appName.toLowerCase().replace(/[^a-z0-9_-]+/g, '-') || 'app'}-play-listing.txt`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  });
+
+  // 4. Cross-Platform PWA Packager
+  function buildPwaFilesText() {
+    const appName = ($('appName')?.value || 'My App').trim();
+    const pkg = ($('packageName')?.value || 'com.forgeapps.myapp').trim();
+    const version = ($('appVersion')?.value || '1.0.0').trim();
+    const orient = $('orientation')?.value || 'portrait';
+    const bg = splashBgColor || '#090b10';
+    const display = $('pwaDisplayMode')?.value || 'standalone';
+    const startUrl = ($('pwaStartUrl')?.value || './index.html').trim() || './index.html';
+    const strategy = $('pwaCacheStrategy')?.value || 'cache-first';
+
+    const manifestObj = {
+      name: appName,
+      short_name: appName.slice(0, 16),
+      start_url: startUrl,
+      display,
+      background_color: bg,
+      theme_color: bg,
+      orientation: orient === 'auto' ? 'any' : orient,
+      icons: [
+        { src: './icon.png', sizes: '1024x1024', type: 'image/png', purpose: 'any maskable' }
+      ]
+    };
+
+    const swCode = strategy === 'network-first'
+      ? `const CACHE_NAME = 'forge-pwa-${pkg}-v${version}';\nself.addEventListener('install', () => self.skipWaiting());\nself.addEventListener('activate', e => e.waitUntil(self.clients.claim()));\nself.addEventListener('fetch', e => {\n  if (e.request.method !== 'GET') return;\n  e.respondWith(fetch(e.request).then(r => {\n    const c = r.clone(); caches.open(CACHE_NAME).then(cache => cache.put(e.request, c)); return r;\n  }).catch(() => caches.match(e.request)));\n});`
+      : `const CACHE_NAME = 'forge-pwa-${pkg}-v${version}';\nconst CORE = ['./', '${startUrl}', './manifest.json'];\nself.addEventListener('install', e => e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));\nself.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())));\nself.addEventListener('fetch', e => {\n  if (e.request.method !== 'GET') return;\n  e.respondWith(caches.match(e.request).then(cached => cached || fetch(e.request).then(res => {\n    if (res && res.status === 200 && res.type === 'basic') { const cp = res.clone(); caches.open(CACHE_NAME).then(c => c.put(e.request, cp)); }\n    return res;\n  }).catch(() => caches.match('${startUrl}'))));\n});`;
+
+    return { manifestText: JSON.stringify(manifestObj, null, 2), swCode };
+  }
+
+  function updatePwaPreviews() {
+    const { manifestText, swCode } = buildPwaFilesText();
+    if ($('pwaManifestPreview')) $('pwaManifestPreview').textContent = manifestText;
+    if ($('pwaSwPreview')) $('pwaSwPreview').textContent = swCode;
+  }
+
+  ['pwaDisplayMode', 'pwaCacheStrategy', 'pwaStartUrl', 'appName', 'appVersion', 'orientation'].forEach(id => {
+    $(id)?.addEventListener('input', updatePwaPreviews);
+    $(id)?.addEventListener('change', updatePwaPreviews);
+  });
+
+  $('copyManifestBtn')?.addEventListener('click', () => {
+    navigator.clipboard.writeText(buildPwaFilesText().manifestText).then(() => toast('Copied manifest.json!'));
+  });
+  $('copySwBtn')?.addEventListener('click', () => {
+    navigator.clipboard.writeText(buildPwaFilesText().swCode).then(() => toast('Copied sw.js!'));
+  });
+
+  function downloadTextFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  $('downloadManifestBtn')?.addEventListener('click', () => {
+    downloadTextFile('manifest.json', buildPwaFilesText().manifestText, 'application/manifest+json');
+  });
+  $('downloadSwBtn')?.addEventListener('click', () => {
+    downloadTextFile('sw.js', buildPwaFilesText().swCode, 'application/javascript');
+  });
+  $('buildPwaBundleBtn')?.addEventListener('click', () => {
+    $('buildTarget').value = 'pwa';
+    $('buildTarget').dispatchEvent(new Event('change'));
+    activateStep5Pane('step5-build');
+    build();
+  });
+
+  // ── PHASE 3: CLOUD SYNC & REVISION SNAPSHOT BRIDGE ─────────────────────────
+  async function collectCurrentProjectSnapshot() {
+    const appName = ($('appName')?.value || '').trim() || 'My App';
+    const rawPkg = ($('packageName')?.value || '').trim();
+    const packageName = validPackage(rawPkg) ? rawPkg.toLowerCase() : packageFromName(appName);
+    const appVersion = ($('appVersion')?.value || '').trim() || '1.0.0';
+    const orientation = $('orientation')?.value || 'portrait';
+    const buildTarget = $('buildTarget')?.value || 'apk';
+    const sourceMode = $('sourceMode')?.value || 'files';
+    const liveUrl = ($('liveWebsiteUrl')?.value || '').trim();
+    const zipUrl = ($('projectZipUrl')?.value || '').trim();
+
+    const files = [];
+    let runningBytes = 0;
+    for (const file of selectedFiles) {
+      if (files.length >= 20) break;
+      if (!isEditableFile(file)) continue;
+      try {
+        const content = (await file.text()).slice(0, 180000);
+        if (runningBytes + content.length > 480000) break;
+        runningBytes += content.length;
+        files.push({ path: fileRelPath(file).slice(0, 200), content });
+      } catch (_) {}
+    }
+
+    return {
+      appName,
+      packageName,
+      appVersion,
+      orientation,
+      buildTarget,
+      sourceMode,
+      liveUrl,
+      zipUrl,
+      permissions: getSelectedPermissions(),
+      settings: {
+        showStatusBar: $('showStatusBarAndroid')?.checked !== false,
+        splashBg: splashBgColor || '#090B10',
+        splashDuration: Number($('splashDurationSlider')?.value || 800),
+        splashExitAnim: $('splashExitAnim')?.value || 'fade',
+        deepLinkScheme: ($('deepLinkScheme')?.value || 'myapp').trim(),
+        deepLinkHost: ($('deepLinkHost')?.value || 'open').trim(),
+        deepLinkPath: ($('deepLinkPath')?.value || '/').trim(),
+        appLinkHost: ($('appLinkHost')?.value || '').trim(),
+        mixedContent: $('mixedContentMode')?.value || 'always_allow',
+        hardwareAccelerated: $('toggleHardwareAccel')?.checked !== false,
+        domStorage: $('toggleDomStorage')?.checked !== false,
+        webgl: $('toggleWebGL')?.checked !== false,
+        debugging: $('toggleWebDebugging')?.checked !== false,
+        listingShort: ($('listingShortDesc')?.value || '').slice(0, 80),
+        listingFull: ($('listingFullDesc')?.value || '').slice(0, 4000),
+        listingNotes: ($('listingReleaseNotes')?.value || '').slice(0, 500),
+        liveAllowedHosts: ($('liveAllowedHosts')?.value || '').trim()
+      },
+      files
+    };
+  }
+
+  async function notifyParentSnapshot(trigger, label) {
+    if (window.parent === window) return;
+    try {
+      const project = await collectCurrentProjectSnapshot();
+      window.parent.postMessage({
+        type: 'forge-studio-snapshot',
+        trigger: trigger || 'manual',
+        label: label || '',
+        project
+      }, '*');
+    } catch (_) {}
+  }
+
+  function loadSnapshotIntoStudio(project) {
+    if (!project || typeof project !== 'object') return;
+    try {
+      if ($('appName')) $('appName').value = project.appName || 'My App';
+      if ($('packageName')) $('packageName').value = project.packageName || 'com.forgeapps.myapp';
+      packageWasEdited = true;
+      if ($('appVersion')) $('appVersion').value = project.appVersion || '1.0.0';
+      if ($('orientation')) $('orientation').value = project.orientation || 'portrait';
+      if ($('buildTarget')) {
+        $('buildTarget').value = project.buildTarget || 'apk';
+        $('buildTarget').dispatchEvent(new Event('change'));
+      }
+      if ($('sourceMode')) $('sourceMode').value = ['files', 'live_url', 'zip_url'].includes(project.sourceMode) ? project.sourceMode : 'files';
+      if ($('liveWebsiteUrl')) $('liveWebsiteUrl').value = project.liveUrl || '';
+      if ($('projectZipUrl')) $('projectZipUrl').value = project.zipUrl || '';
+      updateSourceMode();
+
+      applySavedPermissions(Array.isArray(project.permissions) ? project.permissions : ['INTERNET', 'ACCESS_NETWORK_STATE']);
+
+      const st = project.settings || {};
+      const showBar = st.showStatusBar !== false;
+      if ($('showStatusBar')) $('showStatusBar').checked = showBar;
+      if ($('showStatusBarAndroid')) $('showStatusBarAndroid').checked = showBar;
+      if (st.splashBg) {
+        splashBgColor = st.splashBg;
+        if ($('splashBgPicker')) $('splashBgPicker').value = st.splashBg;
+      }
+      if (st.splashDuration && $('splashDurationSlider')) $('splashDurationSlider').value = String(st.splashDuration);
+      if (st.splashExitAnim && $('splashExitAnim')) $('splashExitAnim').value = st.splashExitAnim;
+      if (st.deepLinkScheme !== undefined && $('deepLinkScheme')) $('deepLinkScheme').value = st.deepLinkScheme;
+      if (st.deepLinkHost !== undefined && $('deepLinkHost')) $('deepLinkHost').value = st.deepLinkHost;
+      if (st.deepLinkPath !== undefined && $('deepLinkPath')) $('deepLinkPath').value = st.deepLinkPath;
+      if (st.appLinkHost !== undefined && $('appLinkHost')) $('appLinkHost').value = st.appLinkHost;
+      if (st.mixedContent && $('mixedContentMode')) $('mixedContentMode').value = st.mixedContent;
+      if ($('toggleHardwareAccel')) $('toggleHardwareAccel').checked = st.hardwareAccelerated !== false;
+      if ($('toggleDomStorage')) $('toggleDomStorage').checked = st.domStorage !== false;
+      if ($('toggleWebGL')) $('toggleWebGL').checked = st.webgl !== false;
+      if ($('toggleWebDebugging')) $('toggleWebDebugging').checked = st.debugging !== false;
+      if (st.listingShort !== undefined && $('listingShortDesc')) $('listingShortDesc').value = st.listingShort;
+      if (st.listingFull !== undefined && $('listingFullDesc')) $('listingFullDesc').value = st.listingFull;
+      if (st.listingNotes !== undefined && $('listingReleaseNotes')) $('listingReleaseNotes').value = st.listingNotes;
+      if (st.liveAllowedHosts !== undefined && $('liveAllowedHosts')) $('liveAllowedHosts').value = st.liveAllowedHosts;
+
+      if (Array.isArray(project.files)) {
+        selectedFiles = project.files.map(item => {
+          const baseName = String(item.path || 'index.html').split('/').pop() || 'index.html';
+          const mime = baseName.endsWith('.html') ? 'text/html' : (baseName.endsWith('.css') ? 'text/css' : (baseName.endsWith('.js') ? 'application/javascript' : 'text/plain'));
+          const f = new File([String(item.content || '')], baseName, { type: mime, lastModified: Date.now() });
+          f._relativePath = item.path || baseName;
+          return f;
+        });
+        lastPreviewKey = '';
+        activePreviewUrl = null;
+        activePreviewSrcdoc = null;
+        renderFileList(selectedFiles);
+        if (selectedFiles.length) inspectSelectedAssets();
+      }
+
+      syncSimBars();
+      applySplashSettings();
+      updatePermissionRiskAudit();
+      updateAssetLinksPreview();
+      updateStoreListingPreview();
+      updatePwaPreviews();
+      updateSidebarAndPreflight();
+      activateView('builderView');
+      toast('Loaded cloud snapshot into Forge Studio.');
+    } catch (e) {
+      toast('Could not hydrate snapshot: ' + e.message);
+    }
+  }
+
+  $('localStorageSlotBtn')?.addEventListener('click', () => {
+    $('localStorageSlotBtn').classList.add('active');
+    $('cloudStorageSlotBtn')?.classList.remove('active');
+  });
+  $('cloudStorageSlotBtn')?.addEventListener('click', () => {
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: 'forge-shell-open-cloud', tab: 'cloud' }, '*');
+    }
+  });
+
+  // Sync postMessages with outer React Shell
+  window.addEventListener('message', async ev => {
+    if (!ev.data || typeof ev.data !== 'object') return;
+    if (ev.data.type === 'forge-shell-test-intent') {
+      if ($('simIntentUrl')) $('simIntentUrl').value = ev.data.url;
+      $('simSendIntentBtn')?.click();
+    } else if (ev.data.type === 'forge-shell-play-splash') {
+      playSplashPreviewAnimation();
+    } else if (ev.data.type === 'forge-shell-goto-stage') {
+      activateView('builderView');
+      if (ev.data.stageId) activateStage(ev.data.stageId);
+      if (ev.data.stageId === 'exportCard' && ev.data.pane) {
+        activateStep5Pane(ev.data.pane);
+      }
+    } else if (ev.data.type === 'forge-shell-request-snapshot') {
+      const project = await collectCurrentProjectSnapshot();
+      if (window.parent !== window) {
+        window.parent.postMessage({
+          type: 'forge-studio-snapshot-response',
+          intent: ev.data.intent || 'inspect',
+          label: ev.data.label || '',
+          project
+        }, '*');
+      }
+    } else if (ev.data.type === 'forge-shell-load-snapshot') {
+      loadSnapshotIntoStudio(ev.data.project);
+    } else if (ev.data.type === 'forge-shell-storage-mode') {
+      if (ev.data.mode === 'local') {
+        activateView('projectsView');
+        $('localStorageSlotBtn')?.classList.add('active');
+        $('cloudStorageSlotBtn')?.classList.remove('active');
+      }
+    }
+  });
+
+  // Call initial risk audit, splash settings, and Phase 2 previews
+  setTimeout(() => {
+    updatePermissionRiskAudit();
+    applySplashSettings();
+    updateAssetLinksPreview();
+    renderFeatureGraphic();
+    updateStoreListingPreview();
+    updatePwaPreviews();
+  }, 100);
+
   scaleSimulatorFrame();
 })();
 </script>
