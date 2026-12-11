@@ -1,3 +1,5 @@
+'use strict';
+
 const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
@@ -14,22 +16,27 @@ const execFileAsync = promisify(execFile);
 const nanoid = require('nanoid').nanoid;
 const multer = require('multer');
 const AdmZip = require('adm-zip');
+const { GoogleGenAI } = require('@google/genai');
 
 const app = express();
 const uploadDir = path.join(os.tmpdir(), 'forge-studio-uploads');
+const previewsRoot = path.join(os.tmpdir(), 'forge-studio-previews');
 const buildsRoot = path.join(__dirname, 'builds');
 fs.mkdirSync(uploadDir, { recursive: true });
+fs.mkdirSync(previewsRoot, { recursive: true });
 const upload = multer({ dest: uploadDir, limits: { fileSize: 100 * 1024 * 1024, files: 300 } });
 const MAX_ZIP_DOWNLOAD_BYTES = 100 * 1024 * 1024;
 const MAX_ZIP_UNPACKED_BYTES = 256 * 1024 * 1024;
 const MAX_ZIP_ENTRIES = 3000;
+
 app.use(cors());
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '4mb' }));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'HtmlABuilder.html')));
 
 const jobs = Object.create(null);
 const logStreams = Object.create(null);
 const releaseAlias = 'release';
+
 const allowedPermissions = new Set([
  'INTERNET','ACCESS_NETWORK_STATE','ACCESS_WIFI_STATE','CHANGE_WIFI_STATE','VIBRATE','WAKE_LOCK',
  'MODIFY_AUDIO_SETTINGS',
@@ -45,6 +52,7 @@ const allowedPermissions = new Set([
  'PROCESS_OUTGOING_CALLS','MANAGE_OWN_CALLS','REQUEST_DELETE_PACKAGES','HIGH_SAMPLING_RATE_SENSORS','ACCESS_LOCATION_EXTRA_COMMANDS',
  'CHANGE_NETWORK_STATE','BLUETOOTH','BLUETOOTH_ADMIN'
 ]);
+
 const FORGE_TTS_PLUGIN_JAVA = `package com.forge.tts;
 
 import android.speech.tts.TextToSpeech;
@@ -84,7 +92,6 @@ public class TtsPlugin extends NitronPlugin {
     }
 
     private float readFloat(PluginCall call, String key, float fallback) {
-        // getString(key, default) is proven in this plugin API (PermissionPlugin uses it).
         try {
             String raw = call.getString(key, "");
             if (raw == null || raw.isEmpty()) return fallback;
@@ -99,8 +106,6 @@ public class TtsPlugin extends NitronPlugin {
         if (initializing.compareAndSet(false, true)) {
             runOnUiThread(() -> {
                 try {
-                    // Holder avoids any null-field race if the engine calls back early
-                    // or on a binder thread.
                     final TextToSpeech[] holder = new TextToSpeech[1];
                     holder[0] = new TextToSpeech(getContext(), status -> {
                         try {
@@ -197,27 +202,6 @@ public class TtsPlugin extends NitronPlugin {
 `;
 
 const FORGE_TTS_SHIM = `<script id="forge-android-tts-shim">(function(){
-  // Forge TTS shim v3 - Android WebView has no working Web Speech API. Install a
-  // speechSynthesis-compatible facade backed by Forge's native Tts plugin
-  // (Android TextToSpeech), with REAL word-boundary events from onRangeStart.
-  //
-  // v3 fixes, on top of v2:
-  //   1. IN-PLACE HIJACK. Apps that ran before this shim and captured
-  //      \`const synth = window.speechSynthesis\` keep a reference to the dead
-  //      WebView object. Replacing window.speechSynthesis does not help them.
-  //      We therefore ALSO overwrite speak/cancel/speaking/... on that captured
-  //      object (and on SpeechSynthesis.prototype), so stale references route
-  //      into the same facade. This is what makes Written Magic's narrator work.
-  //   2. EVENT ID BUFFERING. poll() drains the Java event queue. Events that
-  //      arrive before speak() resolves its id used to be dropped (lost 'start')
-  //      or attributed to the WRONG utterance (a stale 'done' skipped a chunk).
-  //      Unknown-id events are now buffered and replayed only for the right id.
-  //   3. getVoices() reports one real system voice and fires voiceschanged, so
-  //      apps that gate narration on a non-empty voice list still start.
-  //   4. Diagnostics: window.ForgeTts + 'forge:tts-ready' / 'forge:tts-error'.
-  //
-  // This file MUST stay pure ASCII: it is injected directly after <head>, before
-  // the app's <meta charset>, so it cannot depend on the document encoding.
   try{if(window.__forgeTtsShim>=3)return;}catch(e){}
 
   var inWebView=false;
@@ -228,7 +212,7 @@ const FORGE_TTS_SHIM = `<script id="forge-android-tts-shim">(function(){
   var nativeSynth=null,nativeUtterance=null;
   try{nativeSynth=window.speechSynthesis||null;nativeUtterance=window.SpeechSynthesisUtterance||null;}catch(e){}
   var hasNativeApi=!!(nativeSynth&&typeof nativeSynth.speak==='function'&&typeof nativeUtterance==='function');
-  if(!inWebView&&hasNativeApi)return; // plain browser: keep the real Web Speech API
+  if(!inWebView&&hasNativeApi)return;
 
   function bridge(){try{return (window.Nitron&&window.Nitron.plugins)?window.Nitron:((window.NitronRuntime&&window.NitronRuntime.plugins)?window.NitronRuntime:window.Nitron);}catch(e){return null;}}
   function api(){var b=bridge();return b&&b.plugins&&b.plugins.Tts;}
@@ -278,7 +262,6 @@ const FORGE_TTS_SHIM = `<script id="forge-android-tts-shim">(function(){
   }
   function stopPolling(){if(pollTimer){clearInterval(pollTimer);pollTimer=null;}}
 
-  // One event, only ever delivered to the utterance that owns its native id.
   function deliver(e){
     if(!active||!e)return;
     if(e.type==='start'){fire(active,'start',{type:'start',charIndex:0,elapsedTime:0});}
@@ -288,9 +271,8 @@ const FORGE_TTS_SHIM = `<script id="forge-android-tts-shim">(function(){
   }
   function ingest(e){
     if(!e)return;
-    // speak() has not resolved its id yet: hold the event, do not guess.
     if(currentNativeId<0){if(buffered.length<400)buffered.push(e);return;}
-    if(e.id!==currentNativeId)return; // stale event from a flushed utterance
+    if(e.id!==currentNativeId)return;
     deliver(e);
   }
   function replayBuffered(){
@@ -309,8 +291,6 @@ const FORGE_TTS_SHIM = `<script id="forge-android-tts-shim">(function(){
         if(state&&state.ready){readyState=1;announceReady();}
         if(state&&state.failed&&readyState!==1){readyState=-1;report('Android text-to-speech engine is unavailable on this device. Install or enable a TTS engine (Settings > Accessibility > Text-to-speech output).');}
         if(readyState!==1&&pendingSpeak){tryInit(pendingSpeak.u,pendingSpeak.attempt+1);return;}
-        // The bridge can attach AFTER speak() was called: init() was never
-        // dispatched, so the poll loop is the only thing that can flush the job.
         if(readyState===1&&pendingSpeak&&api()){var job=pendingSpeak;pendingSpeak=null;doSpeak(job.u);}
         var evs=(state&&state.events)||[];
         for(var i=0;i<evs.length;i++)ingest(evs[i]);
@@ -323,7 +303,7 @@ const FORGE_TTS_SHIM = `<script id="forge-android-tts-shim">(function(){
     if(attempt>200){pendingSpeak=null;report('Forge native Tts plugin never became available. Rebuild this APK with the current Forge Studio image.');fire(u,'error',{type:'error',error:'synthesis-unavailable'});return;}
     pendingSpeak={u:u,attempt:attempt};
     ensurePolling();
-    if(!p||!p.init)return; // bridge still loading; poll loop retries
+    if(!p||!p.init)return;
     var pr;try{pr=p.init();}catch(e){return;}
     if(!pr||typeof pr.then!=='function')return;
     pr.then(function(r){
@@ -335,8 +315,6 @@ const FORGE_TTS_SHIM = `<script id="forge-android-tts-shim">(function(){
     var p=api();
     if(!p||!p.speak){tryInit(u,0);return;}
     active=u;
-    // Forget the previous utterance BEFORE dispatching, so its trailing events
-    // can never be delivered to this one.
     currentNativeId=-1;buffered=[];
     var pr;try{pr=p.speak({text:u.text,rate:String(u.rate||1),pitch:String(u.pitch||1)});}catch(e){active=null;fire(u,'error',{type:'error',error:'synthesis-failed'});return;}
     if(!pr||typeof pr.then!=='function'){active=null;fire(u,'error',{type:'error',error:'synthesis-failed'});return;}
@@ -363,8 +341,6 @@ const FORGE_TTS_SHIM = `<script id="forge-android-tts-shim">(function(){
       var p=api();if(p&&p.stop){try{var pr=p.stop();if(pr&&pr.catch)pr.catch(function(){});}catch(e){}}
       if(old)fire(old,'error',{type:'error',error:'interrupted'});
     },
-    // Android TextToSpeech cannot pause mid-utterance; apps that need pause
-    // cancel and re-speak from a word offset (Written Magic does exactly that).
     pause:function(){},resume:function(){},
     getVoices:function(){return voices.slice();},
     addEventListener:function(name,fn){if(typeof fn==='function')(listeners[name]=listeners[name]||[]).push(fn);},
@@ -372,7 +348,6 @@ const FORGE_TTS_SHIM = `<script id="forge-android-tts-shim">(function(){
     onvoiceschanged:null
   };
 
-  // Route an object that an app script may already have captured into the facade.
   function hijack(obj){
     if(!obj||obj===facade)return false;
     var ok=false,k;
@@ -395,7 +370,6 @@ const FORGE_TTS_SHIM = `<script id="forge-android-tts-shim">(function(){
     }catch(e){
       try{window.speechSynthesis=facade;window.SpeechSynthesisUtterance=Utterance;installed=true;}catch(e2){}
     }
-    // Belt and braces: fix references captured before this shim ran.
     hijack(nativeSynth);
     try{if(window.SpeechSynthesis&&window.SpeechSynthesis.prototype)hijack(window.SpeechSynthesis.prototype);}catch(e){}
     try{
@@ -411,7 +385,7 @@ const FORGE_TTS_SHIM = `<script id="forge-android-tts-shim">(function(){
     return installed;
   }
   if(inWebView){
-    install(); // support-check passes now; audio starts when the bridge loads
+    install();
   }else{
     var tries=0;
     (function waitBridge(){
@@ -421,13 +395,7 @@ const FORGE_TTS_SHIM = `<script id="forge-android-tts-shim">(function(){
   }
 })();</script>`;
 
-// Forge TTS shim placement. The shim MUST be the first script in the document.
-// App code that captures `const synth = window.speechSynthesis` while parsing
-// (Written Magic's narrator does exactly this) would otherwise keep a reference
-// to WebView's dead speech object, and replacing window.speechSynthesis later
-// cannot reach it. Appending before </body> is therefore too late.
 function injectTtsShim(html) {
-  // Strip any previously injected shim (v1/v2/v3), wherever it sits.
   const out = html.replace(/<script id="forge-android-tts-shim">[\s\S]*?<\/script>/gi, '');
   const firstScript = out.search(/<script\b/i);
   const headOpen = /<head\b[^>]*>/i.exec(out);
@@ -443,7 +411,6 @@ function injectTtsShim(html) {
     at = 0; anchor = 'document-start';
   }
   const injected = out.slice(0, at) + FORGE_TTS_SHIM + out.slice(at);
-  // Invariant: the shim itself is the first <script> in the finished document.
   const first = injected.search(/<script\b/i);
   const shimAt = injected.search(/<script id="forge-android-tts-shim">/i);
   return { html: injected, anchor, beforeAppScripts: first === shimAt };
@@ -487,6 +454,7 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 function cleanUploads(files) { (files || []).forEach(f => { try { fs.unlinkSync(f.path); } catch (_) {} }); }
+
 function parseHttpsUrl(value, label) {
   let parsed;
   try { parsed = new URL(String(value || '').trim()); } catch (_) { throw new Error(`${label} must be a valid HTTPS URL.`); }
@@ -580,6 +548,9 @@ async function downloadPublicZip(rawUrl, destination, redirects = 0) {
     request.on('error', () => reject(new Error('Could not download the project ZIP. Check that the URL is reachable over HTTPS.')));
   });
 }
+function isJunkArchiveEntry(normalized) {
+  return normalized === '__MACOSX' || normalized.startsWith('__MACOSX/') || path.posix.basename(normalized) === '.DS_Store' || path.posix.basename(normalized) === 'Thumbs.db';
+}
 function extractZipSafely(zipPath, destination) {
   let entries;
   try { entries = new AdmZip(zipPath).getEntries(); } catch (_) { throw new Error('The supplied URL or upload is not a valid ZIP archive.'); }
@@ -594,8 +565,8 @@ function extractZipSafely(zipPath, destination) {
     if (!rawName || rawName.startsWith('/') || /^[a-zA-Z]:/.test(rawName) || rawName.includes('\0') || parts.includes('..')) {
       throw new Error('ZIP contains an unsafe file path.');
     }
-    const normalized = path.posix.normalize(rawName);
-    if (normalized === '.') continue;
+    const normalized = path.posix.normalize(rawName).replace(/^\/+/, '');
+    if (normalized === '.' || isJunkArchiveEntry(normalized)) continue;
     const target = path.resolve(root, ...normalized.split('/'));
     if (target !== root && !target.startsWith(root + path.sep)) throw new Error('ZIP contains an unsafe file path.');
     if (seen.has(target)) throw new Error('ZIP contains duplicate file paths.');
@@ -618,11 +589,12 @@ function extractZipSafely(zipPath, destination) {
   }
 }
 function promoteSingleZipRoot(directory) {
-  if (fs.existsSync(path.join(directory, 'index.html'))) return;
+  if (fs.existsSync(path.join(directory, 'index.html'))) return null;
   const topLevel = fs.readdirSync(directory, { withFileTypes: true });
   const projectRoots = topLevel.filter(entry => entry.isDirectory() && fs.existsSync(path.join(directory, entry.name, 'index.html')));
-  if (projectRoots.length !== 1) return;
-  const nestedRoot = path.join(directory, projectRoots[0].name);
+  if (projectRoots.length !== 1) return null;
+  const rootName = projectRoots[0].name;
+  const nestedRoot = path.join(directory, rootName);
   for (const name of fs.readdirSync(nestedRoot)) {
     const source = path.join(nestedRoot, name);
     const target = path.join(directory, name);
@@ -630,7 +602,608 @@ function promoteSingleZipRoot(directory) {
     fs.renameSync(source, target);
   }
   fs.rmdirSync(nestedRoot);
+  return rootName;
 }
+
+// ── ASSET AUTO-FIX & RECONCILIATION ENGINE ───────────────────────────────────
+const LOCAL_ASSET_EXT_RE = /\.(png|jpe?g|gif|webp|svg|avif|ico|bmp|mp3|wav|ogg|m4a|aac|flac|mp4|webm|woff2?|ttf|otf|eot|json|css|js)$/i;
+
+function walkDirectory(dir, baseDir = dir, list = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkDirectory(full, baseDir, list);
+    } else if (entry.isFile()) {
+      const rel = path.relative(baseDir, full).replace(/\\/g, '/');
+      list.push(rel);
+    }
+  }
+  return list;
+}
+
+function shouldSkipReference(ref) {
+  if (!ref) return true;
+  const trimmed = ref.trim();
+  if (!trimmed || trimmed.startsWith('#') || trimmed.includes('${') || trimmed.includes('{{')) return true;
+  if (/^(https?:|\/\/|data:|blob:|mailto:|tel:|javascript:|about:|chrome:|file:)/i.test(trimmed)) return true;
+  return false;
+}
+
+function splitSuffix(ref) {
+  const match = /^([^?#]+)([?#].*)?$/.exec(ref.trim());
+  if (!match) return { clean: ref.trim(), suffix: '' };
+  return { clean: match[1], suffix: match[2] || '' };
+}
+
+function reconcileProjectAssets(workDir, uploadedFiles, logFn) {
+  const report = {
+    entryHtml: null,
+    strippedRoot: null,
+    totalFiles: 0,
+    counts: { html: 0, css: 0, js: 0, images: 0, media: 0, fonts: 0, other: 0 },
+    fixes: [],
+    missing: [],
+    files: []
+  };
+
+  const zipFile = (uploadedFiles || []).find(f => f.originalname.toLowerCase().endsWith('.zip'));
+  if (zipFile) {
+    extractZipSafely(zipFile.path, workDir);
+    const promoted = promoteSingleZipRoot(workDir);
+    if (promoted) {
+      report.strippedRoot = promoted;
+      if (logFn) logFn(`ZIP root folder "${promoted}" detected — contents promoted to project root.`);
+    }
+  }
+
+  const projectRels = (uploadedFiles || [])
+    .filter(f => !f.originalname.toLowerCase().endsWith('.zip'))
+    .map(f => safeRelativePath(f.originalname))
+    .filter(rel => rel !== 'icon.png' && rel !== 'nitron-release.keystore' && !isJunkArchiveEntry(rel));
+
+  let commonRoot = '';
+  if (projectRels.length > 1 && projectRels.every(rel => rel.includes('/'))) {
+    const firstSeg = projectRels[0].split('/')[0];
+    if (projectRels.every(rel => rel.split('/')[0] === firstSeg)) commonRoot = firstSeg + '/';
+  }
+  const stripRoot = rel => (commonRoot && rel.startsWith(commonRoot)) ? rel.slice(commonRoot.length) : rel;
+  const htmlFiles = projectRels.filter(rel => stripRoot(rel).toLowerCase().endsWith('.html') || stripRoot(rel).toLowerCase().endsWith('.htm'));
+
+  for (const file of (uploadedFiles || [])) {
+    if (file.originalname.toLowerCase().endsWith('.zip')) continue;
+    const rawRel = safeRelativePath(file.originalname);
+    if (rawRel === 'icon.png' || rawRel === 'nitron-release.keystore' || isJunkArchiveEntry(rawRel)) continue;
+    const rel = stripRoot(rawRel);
+    if (!rel) continue;
+    const soloProject = projectRels.length === 1;
+    const isSingleRootHtml = htmlFiles.length === 1 && (soloProject || !rel.includes('/')) && /\.(html?)$/i.test(rel);
+    const finalName = isSingleRootHtml && rel !== 'index.html' ? 'index.html' : rel;
+    if (isSingleRootHtml && rel !== 'index.html') {
+      report.fixes.push({ type: 'entry-promoted', inFile: rel, from: rel, to: 'index.html' });
+    }
+    const targetPath = path.join(workDir, finalName);
+    if (!targetPath.startsWith(workDir + path.sep)) throw new Error('Unsafe project file path');
+    fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+    fs.copyFileSync(file.path, targetPath);
+  }
+  if (commonRoot) {
+    report.strippedRoot = commonRoot.replace(/\/$/, '');
+    if (logFn) logFn(`Project root folder "${report.strippedRoot}" detected — contents promoted so relative assets resolve.`);
+  }
+
+  // If ZIP had a single HTML file and no index.html, promote it too
+  const initialFiles = walkDirectory(workDir);
+  if (!fs.existsSync(path.join(workDir, 'index.html'))) {
+    const rootHtmls = initialFiles.filter(f => !f.includes('/') && /\.(html?)$/i.test(f));
+    if (rootHtmls.length === 1) {
+      fs.renameSync(path.join(workDir, rootHtmls[0]), path.join(workDir, 'index.html'));
+      report.fixes.push({ type: 'entry-promoted', inFile: rootHtmls[0], from: rootHtmls[0], to: 'index.html' });
+    }
+  }
+
+  let allFiles = walkDirectory(workDir);
+  const byLowerPath = new Map();
+  const byBasename = new Map();
+  const rebuildIndexes = () => {
+    allFiles = walkDirectory(workDir);
+    byLowerPath.clear();
+    byBasename.clear();
+    for (const rel of allFiles) {
+      byLowerPath.set(rel.toLowerCase(), rel);
+      const base = path.posix.basename(rel).toLowerCase();
+      if (!byBasename.has(base)) byBasename.set(base, []);
+      byBasename.get(base).push(rel);
+    }
+  };
+  rebuildIndexes();
+
+  report.entryHtml = allFiles.includes('index.html') ? 'index.html' : null;
+
+  const missingSet = new Set();
+  const fixSet = new Set();
+  const addFix = (type, inFile, from, to) => {
+    const key = `${type}|${inFile}|${from}|${to}`;
+    if (!fixSet.has(key)) {
+      fixSet.add(key);
+      report.fixes.push({ type, inFile, from, to });
+    }
+  };
+  const addMissing = (inFile, reference, expectedPath) => {
+    const key = `${inFile}|${expectedPath}`;
+    if (!missingSet.has(key)) {
+      missingSet.add(key);
+      report.missing.push({ inFile, reference, expectedPath });
+    }
+  };
+
+  function resolveAndReconcile(sourceFile, rawRef) {
+    if (shouldSkipReference(rawRef)) return rawRef;
+    const sourceDir = path.posix.dirname(sourceFile);
+    let normalized = rawRef.trim().replace(/\\/g, '/');
+    const { clean, suffix } = splitSuffix(normalized);
+    if (!clean || clean === '.' || clean === '/') return rawRef;
+
+    const hadLeadingSlash = clean.startsWith('/');
+    let targetRel;
+    if (hadLeadingSlash) {
+      targetRel = path.posix.normalize(clean.replace(/^\/+/, ''));
+    } else {
+      targetRel = path.posix.normalize(sourceDir === '.' ? clean : path.posix.join(sourceDir, clean));
+    }
+    if (targetRel.startsWith('../') || targetRel === '..') {
+      // Escapes project root — try stripping leading ../ segments
+      targetRel = targetRel.replace(/^(\.\.\/)+/, '');
+    }
+    if (!targetRel || targetRel === '.') return rawRef;
+
+    // 1. Check exact file match
+    let resolvedTarget = allFiles.includes(targetRel) ? targetRel : null;
+
+    // 2. Check case-insensitive match
+    if (!resolvedTarget && byLowerPath.has(targetRel.toLowerCase())) {
+      resolvedTarget = byLowerPath.get(targetRel.toLowerCase());
+      addFix('case-match', sourceFile, clean, resolvedTarget);
+    }
+
+    // 3. Check basename rescue (loose file at root or in another folder)
+    if (!resolvedTarget && LOCAL_ASSET_EXT_RE.test(targetRel)) {
+      const base = path.posix.basename(targetRel).toLowerCase();
+      const candidates = byBasename.get(base) || [];
+      if (candidates.length > 0) {
+        // Prefer root-level file or first matching candidate
+        const chosen = candidates.find(c => !c.includes('/')) || candidates[0];
+        const destAbs = path.resolve(workDir, targetRel);
+        const srcAbs = path.resolve(workDir, chosen);
+        if (destAbs.startsWith(workDir + path.sep) && fs.existsSync(srcAbs)) {
+          fs.mkdirSync(path.dirname(destAbs), { recursive: true });
+          fs.copyFileSync(srcAbs, destAbs);
+          rebuildIndexes();
+          resolvedTarget = targetRel;
+          addFix('relocated', sourceFile, chosen, targetRel);
+        }
+      }
+    }
+
+    if (!resolvedTarget) {
+      // Only flag as missing if it looks like an asset or page file
+      if (LOCAL_ASSET_EXT_RE.test(targetRel) || /\.(html?)$/i.test(targetRel)) {
+        addMissing(sourceFile, rawRef.trim(), targetRel);
+      }
+      return rawRef;
+    }
+
+    // Compute clean relative path from sourceDir to resolvedTarget
+    const finalRel = sourceDir === '.' ? resolvedTarget : path.posix.relative(sourceDir, resolvedTarget);
+    const rewritten = finalRel + suffix;
+    if (hadLeadingSlash && rewritten !== rawRef.trim()) {
+      addFix('leading-slash', sourceFile, rawRef.trim(), rewritten);
+    }
+    return rewritten;
+  }
+
+  // Reconcile HTML, CSS, JS files
+  const sourceFiles = [...allFiles];
+  for (const rel of sourceFiles) {
+    const abs = path.join(workDir, rel);
+    const ext = path.posix.extname(rel).toLowerCase();
+    if (ext === '.html' || ext === '.htm') {
+      let content = fs.readFileSync(abs, 'utf8');
+      let updated = content;
+
+      // Attributes: src, href, poster, data-src
+      updated = updated.replace(/\b(src|href|poster|data-src|data-bg)\s*=\s*(["'])([^"']+)\2/gi, (full, attr, q, val) => {
+        const next = resolveAndReconcile(rel, val);
+        return `${attr}=${q}${next}${q}`;
+      });
+      // srcset="a.png 1x, b.png 2x"
+      updated = updated.replace(/\bsrcset\s*=\s*(["'])([^"']+)\1/gi, (full, q, val) => {
+        const parts = val.split(',').map(item => {
+          const tokens = item.trim().split(/\s+/);
+          if (!tokens[0]) return item;
+          tokens[0] = resolveAndReconcile(rel, tokens[0]);
+          return tokens.join(' ');
+        });
+        return `srcset=${q}${parts.join(', ')}${q}`;
+      });
+      // Inline CSS url(...)
+      updated = updated.replace(/url\(\s*(["']?)([^)"']+)\1\s*\)/gi, (full, q, val) => {
+        const next = resolveAndReconcile(rel, val);
+        return `url(${q}${next}${q})`;
+      });
+      if (updated !== content) fs.writeFileSync(abs, updated, 'utf8');
+    } else if (ext === '.css') {
+      let content = fs.readFileSync(abs, 'utf8');
+      let updated = content.replace(/url\(\s*(["']?)([^)"']+)\1\s*\)/gi, (full, q, val) => {
+        const next = resolveAndReconcile(rel, val);
+        return `url(${q}${next}${q})`;
+      });
+      updated = updated.replace(/@import\s+(["'])([^"']+)\1/gi, (full, q, val) => {
+        const next = resolveAndReconcile(rel, val);
+        return `@import ${q}${next}${q}`;
+      });
+      if (updated !== content) fs.writeFileSync(abs, updated, 'utf8');
+    } else if (ext === '.js') {
+      const stat = fs.statSync(abs);
+      if (stat.size <= 2 * 1024 * 1024) {
+        let content = fs.readFileSync(abs, 'utf8');
+        // Quoted local asset literals like "/images/hero.png" or "assets/sfx.mp3"
+        let updated = content.replace(/(["'])((?:\.?\.?\/)?[\w./-]+\.(?:png|jpe?g|gif|webp|svg|avif|ico|mp3|wav|ogg|m4a|mp4|webm|woff2?|ttf|json))\1/gi, (full, q, val) => {
+          if (shouldSkipReference(val)) return full;
+          // JS references are evaluated relative to index.html root at runtime
+          const next = resolveAndReconcile(report.entryHtml || 'index.html', val);
+          return `${q}${next}${q}`;
+        });
+        if (updated !== content) fs.writeFileSync(abs, updated, 'utf8');
+      }
+    }
+  }
+
+  // Final file counts
+  rebuildIndexes();
+  report.files = allFiles;
+  report.totalFiles = allFiles.length;
+  for (const rel of allFiles) {
+    const ext = path.posix.extname(rel).toLowerCase();
+    if (ext === '.html' || ext === '.htm') report.counts.html++;
+    else if (ext === '.css') report.counts.css++;
+    else if (ext === '.js' || ext === '.mjs') report.counts.js++;
+    else if (/\.(png|jpe?g|gif|webp|svg|avif|ico|bmp)$/i.test(ext)) report.counts.images++;
+    else if (/\.(mp3|wav|ogg|m4a|aac|flac|mp4|webm)$/i.test(ext)) report.counts.media++;
+    else if (/\.(woff2?|ttf|otf|eot)$/i.test(ext)) report.counts.fonts++;
+    else report.counts.other++;
+  }
+
+  if (logFn) {
+    if (report.fixes.length) {
+      logFn(`Auto-fix reconciled ${report.fixes.length} asset path(s):`);
+      report.fixes.slice(0, 15).forEach(f => logFn(`  • [${f.type}] ${f.from} → ${f.to} (${f.inFile})`));
+    }
+    if (report.missing.length) {
+      logFn(`WARNING: ${report.missing.length} referenced asset(s) missing from upload:`);
+      report.missing.slice(0, 10).forEach(m => logFn(`  ! ${m.reference} (referenced in ${m.inFile})`));
+    }
+    logFn(`Assets packaged: ${report.counts.images} image(s), ${report.counts.css} stylesheet(s), ${report.counts.js} script(s), ${report.counts.media} media file(s).`);
+  }
+
+  return report;
+}
+
+// ── AI ICON GENERATION ENDPOINT ──────────────────────────────────────────────
+const ICON_STYLE_PROMPTS = {
+  minimalist: 'clean minimalist flat vector emblem, bold geometric silhouette, crisp negative space, modern iOS/Android Play Store app icon aesthetic',
+  '3d': 'polished 3D rendered glossy clay and glass icon, soft studio rim lighting, subtle depth, tactile material finish, Play Store featured app style',
+  cyberpunk: 'futuristic neon cyberpunk emblem, glowing cyan and violet rim light on deep obsidian backdrop, high-contrast vector geometry',
+  material: 'Android Material You expressive icon, layered paper-cut geometric shapes, harmonious tonal contrast, clean shadows',
+  glass: 'sleek translucent frosted glassmorphism emblem floating over a rich smooth radial gradient, crisp specular highlights',
+  retro: 'crisp high-contrast pixel-art retro game badge, vibrant 16-bit palette, bold readable silhouette'
+};
+
+function formatGeminiImageError(error) {
+  const raw = String(error?.message || error || 'AI icon generation failed');
+  let parsedMsg = raw;
+  let apiCode = Number(error?.status || error?.code || 0);
+  let apiStatus = '';
+  try {
+    const jsonMatch = /\{[\s\S]*\}/.exec(raw);
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0]);
+      const inner = parsed?.error || parsed;
+      if (inner?.message) parsedMsg = String(inner.message);
+      if (inner?.code) apiCode = Number(inner.code) || apiCode;
+      if (inner?.status) apiStatus = String(inner.status);
+    }
+  } catch (_) {}
+
+  const lower = `${parsedMsg} ${apiStatus}`.toLowerCase();
+  if (apiCode === 429 || lower.includes('resource_exhausted') || lower.includes('quota') || lower.includes('limit: 0') || lower.includes('billing')) {
+    return {
+      status: 429,
+      code: 'PAID_KEY_REQUIRED',
+      message: 'AI raster image generation requires a paid (billing-enabled) GEMINI_API_KEY — Google Free Tier keys have 0 image quota. Set a billing-enabled GEMINI_API_KEY in Render Environment Variables or AI Studio Secrets, or click Vector Emblem below for instant offline icons.'
+    };
+  }
+  if (apiCode === 401 || apiCode === 403 || lower.includes('api_key_invalid') || lower.includes('permission_denied') || lower.includes('unauthenticated')) {
+    return {
+      status: 401,
+      code: 'INVALID_KEY',
+      message: 'Your server GEMINI_API_KEY was rejected or lacks permission for Gemini image generation. Verify GEMINI_API_KEY in Render Environment Variables or AI Studio Secrets.'
+    };
+  }
+  const clean = parsedMsg.replace(/\{[\s\S]*\}$/, '').trim() || 'AI icon generation failed. Try a shorter prompt or use Vector Emblem.';
+  return { status: 500, code: 'AI_ERROR', message: clean };
+}
+
+app.post('/api/icon/generate', async (req, res) => {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+      return res.status(400).json({
+        code: 'MISSING_KEY',
+        message: 'GEMINI_API_KEY is not configured on this server. Add a billing-enabled GEMINI_API_KEY in Render Environment Variables or AI Studio Secrets, or click Vector Emblem below.'
+      });
+    }
+    const prompt = String(req.body.prompt || '').trim();
+    if (!prompt) return res.status(400).json({ message: 'Enter an icon description first.' });
+    const styleKey = String(req.body.style || 'minimalist').toLowerCase();
+    const styleDesc = ICON_STYLE_PROMPTS[styleKey] || ICON_STYLE_PROMPTS.minimalist;
+    const appName = String(req.body.appName || '').trim();
+    const quality = req.body.quality === 'high' ? 'gemini-nano-banana-3' : 'gemini-3.1-flash-lite-image';
+
+    const fullPrompt = [
+      `Design a professional square 1:1 Android app launcher icon${appName ? ` for an app named "${appName}"` : ''}.`,
+      `Subject: ${prompt}.`,
+      `Style: ${styleDesc}.`,
+      'Composition rules: center the main graphic strictly within the middle 62% safe zone of the square canvas so circular and squircle launcher masks never crop edges; keep outer edge clean and uniform; zero text, zero letters, zero watermarks, zero device mockups or rounded-corner frames.'
+    ].join(' ');
+
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
+    });
+
+    const response = await ai.models.generateContent({
+      model: quality,
+      contents: { parts: [{ text: fullPrompt }] },
+      config: {
+        imageConfig: {
+          aspectRatio: '1:1',
+          ...(quality === 'gemini-nano-banana-3' ? { imageSize: '1K' } : {})
+        }
+      }
+    });
+
+    let imageUrl = null;
+    for (const part of response.candidates?.[0]?.content?.parts ?? []) {
+      if (part.thought) continue;
+      if (part.inlineData?.data) {
+        const mime = part.inlineData.mimeType || 'image/png';
+        imageUrl = `data:${mime};base64,${part.inlineData.data}`;
+        break;
+      }
+    }
+    if (!imageUrl) throw new Error('Gemini did not return an image.');
+    res.json({ imageUrl, model: quality });
+  } catch (error) {
+    const formatted = formatGeminiImageError(error);
+    res.status(formatted.status).json({ code: formatted.code, message: formatted.message });
+  }
+});
+
+// ── ASSET INSPECTOR & LIVE PREVIEW SIMULATOR ENDPOINTS ─────────────────────────
+function pruneOldPreviews() {
+  try {
+    const now = Date.now();
+    for (const entry of fs.readdirSync(previewsRoot, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const full = path.join(previewsRoot, entry.name);
+      const stat = fs.statSync(full);
+      if (now - stat.mtimeMs > 60 * 60 * 1000) {
+        fs.rmSync(full, { recursive: true, force: true });
+      }
+    }
+  } catch (_) {}
+}
+
+const PREVIEW_BRIDGE_SCRIPT = `<script id="forge-preview-bridge">(function(){
+  try {
+    window.ForgeAndroidTheme = { current: 'dark', source: 'simulator' };
+    window.addEventListener('message', function(ev){
+      if (!ev.data || typeof ev.data !== 'object') return;
+      if (ev.data.type === 'forge-sim-theme') {
+        var theme = ev.data.theme === 'light' ? 'light' : 'dark';
+        window.ForgeAndroidTheme.current = theme;
+        document.documentElement.style.colorScheme = theme;
+        window.dispatchEvent(new CustomEvent('forge:system-theme', { detail: { theme: theme, isDark: theme === 'dark' } }));
+        try { if (typeof window.applyTheme === 'function') window.applyTheme('system'); } catch(e) {}
+      }
+    });
+    var notify = function(level, text){
+      try { window.parent.postMessage({ type: 'forge-sim-log', level: level, message: String(text) }, '*'); } catch(e) {}
+    };
+    var origErr = console.error;
+    console.error = function(){
+      notify('error', Array.prototype.slice.call(arguments).join(' '));
+      return origErr.apply(console, arguments);
+    };
+    window.addEventListener('error', function(e){
+      if (e.target && e.target !== window) {
+        var src = e.target.src || e.target.href || '';
+        if (src) notify('asset-error', 'Failed to load asset: ' + src);
+      } else if (e.message) {
+        notify('error', e.message);
+      }
+    }, true);
+  } catch(e) {}
+})();</script>`;
+
+function injectPreviewBridge(html) {
+  const headClose = html.search(/<\/head>/i);
+  if (headClose >= 0) return html.slice(0, headClose) + PREVIEW_BRIDGE_SCRIPT + html.slice(headClose);
+  const headOpen = /<head\b[^>]*>/i.exec(html);
+  if (headOpen) {
+    const at = headOpen.index + headOpen[0].length;
+    return html.slice(0, at) + PREVIEW_BRIDGE_SCRIPT + html.slice(at);
+  }
+  const bodyOpen = /<body\b[^>]*>/i.exec(html);
+  if (bodyOpen) {
+    const at = bodyOpen.index + bodyOpen[0].length;
+    return html.slice(0, at) + PREVIEW_BRIDGE_SCRIPT + html.slice(at);
+  }
+  const doctype = /<!doctype\b[^>]*>/i.exec(html);
+  if (doctype) {
+    const at = doctype.index + doctype[0].length;
+    return html.slice(0, at) + PREVIEW_BRIDGE_SCRIPT + html.slice(at);
+  }
+  return PREVIEW_BRIDGE_SCRIPT + html;
+}
+
+function resolvePreviewEntry(previewDir, report) {
+  if (report.entryHtml && fs.existsSync(path.join(previewDir, report.entryHtml))) {
+    return report.entryHtml;
+  }
+  const htmlCandidates = (report.files || [])
+    .filter(f => /\.(html?)$/i.test(f))
+    .sort((a, b) => {
+      const da = a.split('/').length;
+      const db = b.split('/').length;
+      if (da !== db) return da - db;
+      if (path.posix.basename(a).toLowerCase() === 'index.html') return -1;
+      if (path.posix.basename(b).toLowerCase() === 'index.html') return 1;
+      return a.localeCompare(b);
+    });
+  return htmlCandidates[0] || null;
+}
+
+app.post('/api/inspect-assets', upload.array('files'), async (req, res) => {
+  const tempDir = path.join(os.tmpdir(), `forge-inspect-${nanoid(10)}`);
+  try {
+    fs.mkdirSync(tempDir, { recursive: true });
+    const report = reconcileProjectAssets(tempDir, req.files || []);
+    res.json({ ok: true, report });
+  } catch (error) {
+    res.status(400).json({ ok: false, message: error.message || 'Could not inspect project files.' });
+  } finally {
+    cleanUploads(req.files);
+    try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (_) {}
+  }
+});
+
+app.post('/api/unpack-zip', upload.single('zip'), async (req, res) => {
+  const tempDir = path.join(os.tmpdir(), `forge-unpack-${nanoid(10)}`);
+  const zipFile = req.file;
+  try {
+    if (!zipFile) return res.status(400).json({ ok: false, message: 'No ZIP file provided.' });
+    fs.mkdirSync(tempDir, { recursive: true });
+    extractZipSafely(zipFile.path, tempDir);
+    const strippedRoot = promoteSingleZipRoot(tempDir);
+    const rels = walkDirectory(tempDir);
+    let totalBytes = 0;
+    const unpacked = [];
+    for (const rel of rels) {
+      if (isJunkArchiveEntry(rel)) continue;
+      const abs = path.join(tempDir, rel);
+      const buf = fs.readFileSync(abs);
+      totalBytes += buf.length;
+      if (totalBytes > 35 * 1024 * 1024) {
+        throw new Error('ZIP archive exceeds 35 MB editable unpack limit.');
+      }
+      unpacked.push({ path: rel, base64: buf.toString('base64'), size: buf.length });
+    }
+    res.json({ ok: true, strippedRoot, files: unpacked });
+  } catch (error) {
+    res.status(400).json({ ok: false, message: error.message || 'Could not unpack ZIP archive.' });
+  } finally {
+    if (zipFile) cleanUploads([zipFile]);
+    try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (_) {}
+  }
+});
+
+app.post('/api/preview', upload.array('files'), async (req, res) => {
+  pruneOldPreviews();
+  const previewId = nanoid(12);
+  const previewDir = path.join(previewsRoot, previewId);
+  let files = req.files || [];
+  try {
+    fs.mkdirSync(previewDir, { recursive: true });
+    if (req.body && req.body.zipUrl) {
+      const zipUrl = parseHttpsUrl(req.body.zipUrl, 'Project ZIP URL');
+      const downloaded = await downloadPublicZip(zipUrl.href, path.join(uploadDir, `preview-${previewId}.zip`));
+      files = [...files, downloaded];
+    }
+    const report = reconcileProjectAssets(previewDir, files);
+    const entryRel = resolvePreviewEntry(previewDir, report);
+    if (!entryRel) {
+      throw new Error('No HTML file found in your project. Add an index.html or standalone .html file to preview.');
+    }
+    report.entryHtml = entryRel;
+    const entryPath = path.join(previewDir, entryRel);
+    if (fs.existsSync(entryPath)) {
+      const html = fs.readFileSync(entryPath, 'utf8');
+      fs.writeFileSync(entryPath, injectPreviewBridge(html), 'utf8');
+    }
+    const encodedEntry = entryRel.split('/').map(encodeURIComponent).join('/');
+    res.json({
+      previewId,
+      previewUrl: `/api/preview/${previewId}/${encodedEntry}`,
+      report
+    });
+  } catch (error) {
+    try { fs.rmSync(previewDir, { recursive: true, force: true }); } catch (_) {}
+    res.status(400).json({ message: error.message || 'Preview setup failed.' });
+  } finally {
+    cleanUploads(files);
+  }
+});
+
+const PREVIEW_MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.htm': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.avif': 'image/avif',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm'
+};
+
+app.get('/api/preview/:id/*', (req, res) => {
+  const id = String(req.params.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  const previewDir = path.resolve(previewsRoot, id);
+  if (!previewDir.startsWith(previewsRoot + path.sep) || !fs.existsSync(previewDir)) {
+    return res.status(404).send('Preview session expired. Click Reload preview to refresh.');
+  }
+  let rel = req.params[0] || 'index.html';
+  try { rel = decodeURIComponent(rel); } catch (_) {}
+  const target = path.resolve(previewDir, rel);
+  if (target !== previewDir && !target.startsWith(previewDir + path.sep)) {
+    return res.status(403).send('Forbidden');
+  }
+  if (!fs.existsSync(target) || !fs.statSync(target).isFile()) {
+    return res.status(404).send(`Missing preview asset: ${rel}`);
+  }
+  const ext = path.extname(target).toLowerCase();
+  res.setHeader('Content-Type', PREVIEW_MIME_TYPES[ext] || 'application/octet-stream');
+  res.setHeader('Cache-Control', 'no-store');
+  fs.createReadStream(target).pipe(res);
+});
+
+// ── BUILD CONFIG & KEYSTORE ──────────────────────────────────────────────────
 function buildConfig(req) {
   let requested = [];
   try { requested = JSON.parse(req.body.permissions || '[]'); } catch (_) { throw new Error('Invalid permissions list'); }
@@ -648,8 +1221,6 @@ function buildConfig(req) {
       permissionNotes.push(`${permission} added automatically: ${reason}`);
     }
   };
-  // MODIFY_AUDIO_SETTINGS is required for WebView getUserMedia() to access the microphone.
-  // Without it, Android returns NotReadableError even when RECORD_AUDIO is granted.
   if (permissionSet.has('RECORD_AUDIO')) {
     addDependency('MODIFY_AUDIO_SETTINGS', 'required for WebView microphone capture');
   }
@@ -732,96 +1303,20 @@ app.post('/api/jobs', upload.array('files'), async (req, res) => {
       sendLog(id, `Project ZIP downloaded (${formatBytes(downloadedZip.size)}).`);
     }
     if (sourceMode === 'live_url') {
-      // A live-website app keeps the selected site and its redirect chain inside
-      // this WebView.
-      //
-      // IMPORTANT: `externalLinks` only reaches the running app once Nitron's
-      // runtime <meta-data> is emitted under <application> and read from both
-      // manifest scopes. See scripts/patch-nitron-runtime-config.js. Without
-      // that patch Nitron silently keeps externalLinks="browser", hands this
-      // redirect to the system browser, and the app stays stuck on the local
-      // "Opening website…" page below.
-      //
-      // allowedHosts is a second safety net: it whitelists the target host even
-      // if externalLinks is ever switched back to 'browser'.
       config.webview = { ...config.webview, externalLinks: 'inapp', allowedHosts: [sourceUrl.hostname.toLowerCase()] };
-      // Match the loading screen so launch does not flash white. This only has
-      // an effect because the runtime meta-data patch also fixes nitron.splashBackground.
       config.splashScreen = { backgroundColor: '#0b0d14' };
       const redirectUrl = JSON.stringify(sourceUrl.href).replace(/</g, '\\u003c');
       const escapedHref = sourceUrl.href.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const escapedTitle = config.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const escapedHost = sourceUrl.hostname.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      // Meta refresh is the non-JavaScript fallback; JS replace remains the fast
-      // path. The styled button covers unusual WebView/network failures, and the
-      // delayed note explains slow cold starts (e.g. free Render instances).
       const wrapper = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><meta http-equiv="refresh" content="0;url=${escapedHref}"><title>${escapedTitle}</title><style>html,body{height:100%}body{margin:0;display:flex;align-items:center;justify-content:center;background:#0b0d14;color:#f4f6fb;font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}.card{width:min(420px,calc(100% - 48px));text-align:center}.spin{width:34px;height:34px;margin:0 auto 18px;border-radius:50%;border:3px solid rgba(155,140,255,.25);border-top-color:#9b8cff;animation:forge-spin .8s linear infinite}@keyframes forge-spin{to{transform:rotate(360deg)}}h1{margin:0 0 6px;font-size:19px;font-weight:700}p{margin:0;color:#8791a6;font-size:14px;word-break:break-all}#forge-slow{display:none;margin-top:16px;font-size:13px}a{display:inline-block;margin-top:22px;padding:11px 20px;border-radius:12px;background:#9b8cff;color:#171029;font-weight:650;text-decoration:none}</style></head><body><div class="card"><div class="spin"></div><h1>${escapedTitle}</h1><p>Connecting to ${escapedHost}</p><p id="forge-slow">This is taking longer than expected. The site may be waking up — tap below to continue.</p><a href="${escapedHref}">Continue to website</a></div><script>setTimeout(function(){var e=document.getElementById('forge-slow');if(e)e.style.display='block';},12000);window.location.replace(${redirectUrl});</script></body></html>`;
       fs.writeFileSync(path.join(workDir, 'index.html'), wrapper);
       sendLog(id, `Live website mode: ${sourceUrl.hostname} allowed in-app (externalLinks=inapp + allowedHosts), with a meta-refresh fallback.`);
       sendLog(id, 'Requires the runtime meta-data patch (scripts/patch-nitron-runtime-config.js); the Docker build verifies it is in classes.dex.');
     } else {
-      const zipFile = uploadedFiles.find(f => f.originalname.toLowerCase().endsWith('.zip'));
-      if (zipFile) {
-        extractZipSafely(zipFile.path, workDir);
-        promoteSingleZipRoot(workDir);
-      }
-      // Folder uploads arrive as "MyProject/index.html", "MyProject/images/x.png".
-      // Strip the shared root folder FIRST so the HTML and its assets stay together;
-      // otherwise the entry HTML lands at the root while images/ stays nested and
-      // every relative asset URL breaks inside the APK.
-      const projectRels = uploadedFiles
-        .filter(f => !f.originalname.toLowerCase().endsWith('.zip'))
-        .map(f => safeRelativePath(f.originalname))
-        .filter(rel => rel !== 'icon.png' && rel !== 'nitron-release.keystore');
-      let commonRoot = '';
-      if (projectRels.length > 1 && projectRels.every(rel => rel.includes('/'))) {
-        const firstSeg = projectRels[0].split('/')[0];
-        if (projectRels.every(rel => rel.split('/')[0] === firstSeg)) commonRoot = firstSeg + '/';
-      }
-      const stripRoot = rel => (commonRoot && rel.startsWith(commonRoot)) ? rel.slice(commonRoot.length) : rel;
-      const htmlFiles = projectRels.filter(rel => stripRoot(rel).toLowerCase().endsWith('.html'));
-      for (const file of uploadedFiles) {
-        if (file.originalname.toLowerCase().endsWith('.zip')) continue;
-        const rawRel = safeRelativePath(file.originalname);
-        if (rawRel === 'icon.png' || rawRel === 'nitron-release.keystore') continue;
-        const rel = stripRoot(rawRel);
-        if (!rel) continue;
-        const soloProject = projectRels.length === 1;
-        const finalName = htmlFiles.length === 1 && (soloProject || !rel.includes('/')) && rel.toLowerCase().endsWith('.html') ? 'index.html' : rel;
-        const targetPath = path.join(workDir, finalName);
-        if (!targetPath.startsWith(workDir + path.sep)) throw new Error('Unsafe project file path');
-        fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-        fs.copyFileSync(file.path, targetPath);
-      }
-      if (commonRoot) sendLog(id, 'Project root folder "' + commonRoot.replace(/\/$/, '') + '" detected — contents promoted so relative assets resolve.');
-      // Rescue flat uploads: if the HTML references "images/x.png" but the file was
-      // uploaded loose as "x.png", place a copy under images/ so the URL resolves.
-      try {
-        const entryHtml = fs.readFileSync(path.join(workDir, 'index.html'), 'utf8');
-        const refRe = /(?:url\(["']?|src=["'])([\w.-]+\/[\w./-]+\.(?:png|jpe?g|gif|webp|svg|avif))/gi;
-        let refMatch, moved = 0;
-        const seenRefs = new Set();
-        while ((refMatch = refRe.exec(entryHtml))) {
-          const ref = refMatch[1];
-          if (seenRefs.has(ref) || ref.includes('..')) continue;
-          seenRefs.add(ref);
-          const wanted = path.join(workDir, ref);
-          if (!wanted.startsWith(workDir + path.sep)) continue;
-          if (fs.existsSync(wanted)) continue;
-          const base = path.posix.basename(ref);
-          const loose = path.join(workDir, base);
-          if (fs.existsSync(loose)) {
-            fs.mkdirSync(path.dirname(wanted), { recursive: true });
-            fs.copyFileSync(loose, wanted);
-            moved++;
-          }
-        }
-        if (moved) sendLog(id, 'Asset paths reconciled: ' + moved + ' loose image(s) placed into their referenced folders.');
-      } catch (e) { /* non-fatal */ }
-      // Prove asset packaging in the build log so missing images are never silent.
-      const assetCount = projectRels.filter(rel => /\.(png|jpe?g|gif|webp|svg|avif)$/i.test(stripRoot(rel))).length;
-      sendLog(id, 'Image assets packaged: ' + assetCount + (assetCount ? ' (relative paths preserved).' : ' — none found in upload.'));
+      reconcileProjectAssets(workDir, uploadedFiles, msg => sendLog(id, msg));
     }
+
     const iconFile = uploadedFiles.find(f => f.originalname === 'icon.png');
     if (iconFile) {
       if (!iconFile.size || iconFile.size < 16) throw new Error('The uploaded launcher icon is empty or invalid. Re-select the image and try again.');
@@ -836,6 +1331,7 @@ app.post('/api/jobs', upload.array('files'), async (req, res) => {
       sendLog(id, 'Launcher icon: no custom icon received; Nitron will use its default icon.');
     }
     if (!fs.existsSync(path.join(workDir, 'index.html'))) throw new Error('No index.html found. Ensure the project files or ZIP contain index.html at the project root.');
+
     const pluginDir = path.join(workDir, 'plugins');
     fs.mkdirSync(pluginDir, { recursive: true });
     const permissionPlugin = `package com.forge.permission;
@@ -1185,14 +1681,13 @@ public class PermissionPlugin extends NitronPlugin {
     config.onPluginError = 'error';
     sendLog(id, 'Native plugin source registered: ./plugins/PermissionPlugin.java (onPluginError=error).');
     sendLog(id, `Plugin config: ${JSON.stringify(config.plugins)}`);
+
     const appEntry = path.join(workDir, 'index.html');
     let appHtml = fs.readFileSync(appEntry, 'utf8');
     const mediaThemeExpression = "value==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):value";
     const nativeThemeExpression = "value==='system'?((window.ForgeAndroidTheme&&window.ForgeAndroidTheme.current)|| (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')):value";
     if (appHtml.includes(mediaThemeExpression)) appHtml = appHtml.replace(mediaThemeExpression, nativeThemeExpression);
     const startupPermissionScript = `<script id="forge-android-webview-mic-shim">(function(){
-      // Keep both Android system bars in sync with Forge's setting. The call is
-      // handled by Nitron MainActivity itself, not by a plugin Context cast.
       var forgeShowSystemBars = ${config.statusBar ? 'true' : 'false'};
       function bridge(){return (window.Nitron&&window.Nitron.plugins)?window.Nitron:((window.NitronRuntime&&window.NitronRuntime.plugins)?window.NitronRuntime:window.Nitron);}
       function applySystemBars(){
@@ -1207,9 +1702,6 @@ public class PermissionPlugin extends NitronPlugin {
         catch(error){console.warn('[Forge] Could not apply Android system-bar setting:',error&&error.message||error);try{window.dispatchEvent(new CustomEvent('forge:system-bars-error',{detail:{message:error&&error.message||String(error)}}));}catch(e){}return Promise.resolve(null);}
       }
       window.ForgeApplySystemBars=applySystemBars;
-      // Some Nitron templates omit WebChromeClient.onPermissionRequest handling.
-      // This shim ensures a getUserMedia({audio:true}) call triggers the native
-      // RECORD_AUDIO prompt when the plugin bridge is present, matching HTML2APK.
       function permApi(){var b=bridge();return b&&b.plugins&&b.plugins.Permission;}
       var origGUM=null;
       if(navigator.mediaDevices&&typeof navigator.mediaDevices.getUserMedia==='function'){
@@ -1219,8 +1711,6 @@ public class PermissionPlugin extends NitronPlugin {
           if(!wantsAudio)return origGUM(constraints);
           var p=permApi();
           if(!p||typeof p.requestMicrophonePermission!=='function'){
-            // No plugin bridge — let getUserMedia try anyway. If the template
-            // already handles onPermissionRequest, this succeeds silently.
             return origGUM(constraints);
           }
           return p.requestMicrophonePermission().then(function(result){
@@ -1229,7 +1719,6 @@ public class PermissionPlugin extends NitronPlugin {
             }
             return origGUM(constraints);
           },function(err){
-            // Native bridge errored; fall back so getUserMedia gets a chance.
             console.warn('[Forge] native mic request failed, falling back:',err);
             return origGUM(constraints);
           });
@@ -1269,10 +1758,7 @@ public class PermissionPlugin extends NitronPlugin {
       window.addEventListener('pageshow',applySystemBars);
       window.ForgeAndroidPermissions={refresh:refresh,request:function(permission){var p=api();if(!p)return Promise.reject(new Error('Forge Android permission bridge is unavailable'));return p.requestRuntimePermission({permission:permission});},openSettings:function(permission){var p=api();if(!p)return Promise.reject(new Error('Forge Android permission bridge is unavailable'));return p.openPermissionSettings({permission:permission});}};
     })();</script>`;
-    // Forge TTS shim v3: install as the FIRST script in the document. v2 appended
-    // it before </body>, which ran AFTER Written Magic's narrator had already
-    // captured `const synth = window.speechSynthesis`; the narrator then kept
-    // WebView's dead speech object and never made a sound. See NARRATOR-FIX.md.
+
     {
       const injected = injectTtsShim(appHtml);
       appHtml = injected.html;
@@ -1291,11 +1777,13 @@ public class PermissionPlugin extends NitronPlugin {
       }
       fs.writeFileSync(appEntry, appHtml);
     }
+
     const permissionNotes = config._permissionNotes || [];
     delete config._permissionNotes;
     delete config._autoAddedPermissions;
     permissionNotes.forEach(note => sendLog(id, note));
     fs.writeFileSync(path.join(workDir, 'nitron.config.json'), JSON.stringify(config, null, 2));
+
     const args = ['build'];
     if (target === 'aab') args.push('--target', 'aab');
     if (release) {
@@ -1349,8 +1837,6 @@ public class PermissionPlugin extends NitronPlugin {
           } else {
             throw new Error(`Native permission plugin is missing (DEX=${dexEntry || 'missing'}, registry=${pluginManifest || 'missing'}). Use the plugin-enabled Nitron build; this APK cannot show runtime permission prompts.`);
           }
-          // Narrator regression guard: the shim must be the FIRST script in the
-          // packaged HTML, or app code captures WebView's dead speechSynthesis.
           const htmlName = names.find(n => /^(base\/)?assets\/www\/index\.html$/.test(n));
           if (!htmlName) {
             sendLog(id, 'WARNING: no assets/www/index.html in the artifact; skipped narrator shim verification.');
@@ -1388,6 +1874,7 @@ public class PermissionPlugin extends NitronPlugin {
     delete logStreams[id];
   }
 });
+
 app.get('/api/logs/:id', (req, res) => {
   const id = req.params.id;
   res.setHeader('Content-Type', 'text/event-stream'); res.setHeader('Cache-Control', 'no-cache'); res.setHeader('Connection', 'keep-alive'); res.flushHeaders();
@@ -1407,5 +1894,6 @@ app.get('/api/jobs/:id/artifact', (req, res) => {
   res.download(artifact, `forge-app.${ext}`);
 });
 app.get('/api/jobs/:id/apk', (req, res) => res.redirect(302, `/api/jobs/${encodeURIComponent(req.params.id)}/artifact`));
+
 const PORT = Number(process.env.PORT) || 3000;
 app.listen(PORT, '0.0.0.0', () => console.log(`Forge Studio build server listening on 0.0.0.0:${PORT}`));
