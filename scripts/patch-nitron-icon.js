@@ -50,24 +50,30 @@ const customReplacement = `        // ${marker}: legacy icons are 48dp, adaptive
         try {
           const probe = await sharp(iconSrc).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
           const { data: px, info } = probe;
-          const corners = [
+          const midX = Math.floor(info.width / 2);
+          const midY = Math.floor(info.height / 2);
+          const perimeterPts = [
             0,
             (info.width - 1) * 4,
             ((info.height - 1) * info.width) * 4,
             ((info.height * info.width) - 1) * 4,
+            midX * 4,
+            (((info.height - 1) * info.width) + midX) * 4,
+            (midY * info.width) * 4,
+            ((midY * info.width) + (info.width - 1)) * 4,
           ];
-          forgeFullBleed = corners.every(idx => px[idx + 3] >= 248);
+          forgeFullBleed = perimeterPts.every(idx => px[idx + 3] >= 248);
           if (forgeFullBleed) {
             let rSum = 0, gSum = 0, bSum = 0;
-            for (const idx of corners) {
+            for (const idx of perimeterPts) {
               rSum += px[idx];
               gSum += px[idx + 1];
               bSum += px[idx + 2];
             }
             forgeEdgeBg = {
-              r: Math.round(rSum / corners.length),
-              g: Math.round(gSum / corners.length),
-              b: Math.round(bSum / corners.length),
+              r: Math.round(rSum / perimeterPts.length),
+              g: Math.round(gSum / perimeterPts.length),
+              b: Math.round(bSum / perimeterPts.length),
               alpha: 1,
             };
           }
@@ -75,24 +81,29 @@ const customReplacement = `        // ${marker}: legacy icons are 48dp, adaptive
           forgeFullBleed = false;
         }
         const forgeSharpen = size <= 72 ? { sigma: 0.65, m1: 0.4, m2: 1.4 } : { sigma: 0.35, m1: 0.3, m2: 1.2 };
-        const forgeFittedBuf = await sharp(iconSrc)
-          .resize(forgeAdaptiveArtSize, forgeAdaptiveArtSize, { fit: 'cover', position: 'centre', kernel: sharp.kernel.lanczos3 })
-          .sharpen(forgeSharpen)
-          .png()
-          .toBuffer();
         if (forgeFullBleed) {
-          try {
-            await sharp(forgeFittedBuf)
-              .extend({ top: forgeAdaptivePad, bottom: forgeAdaptiveEdge, left: forgeAdaptivePad, right: forgeAdaptiveEdge, extendWith: 'copy' })
-              .png({ compressionLevel: 9, adaptiveFiltering: true })
-              .toFile(join(destDir, 'ic_launcher_foreground.png'));
-          } catch (_) {
-            await sharp(forgeFittedBuf)
-              .extend({ top: forgeAdaptivePad, bottom: forgeAdaptiveEdge, left: forgeAdaptivePad, right: forgeAdaptiveEdge, background: forgeEdgeBg })
-              .png({ compressionLevel: 9, adaptiveFiltering: true })
-              .toFile(join(destDir, 'ic_launcher_foreground.png'));
-          }
+          // Full-bleed / zoomed-to-edge icons fill the entire 72dp visible launcher mask
+          // cleanly with zero 1px edge-copy smearing; the invisible 18dp outer parallax
+          // bleed uses the sampled edge color.
+          const forgeMaskRaw = Math.round(forgeAdaptiveSize * 72 / 108);
+          const forgeMaskArtSize = forgeMaskRaw - (forgeMaskRaw % 2);
+          const forgeMaskPad = Math.floor((forgeAdaptiveSize - forgeMaskArtSize) / 2);
+          const forgeMaskEdge = forgeAdaptiveSize - forgeMaskArtSize - forgeMaskPad;
+          const forgeFullBuf = await sharp(iconSrc)
+            .resize(forgeMaskArtSize, forgeMaskArtSize, { fit: 'cover', position: 'centre', kernel: sharp.kernel.lanczos3 })
+            .sharpen(forgeSharpen)
+            .png()
+            .toBuffer();
+          await sharp(forgeFullBuf)
+            .extend({ top: forgeMaskPad, bottom: forgeMaskEdge, left: forgeMaskPad, right: forgeMaskEdge, background: forgeEdgeBg })
+            .png({ compressionLevel: 9, adaptiveFiltering: true })
+            .toFile(join(destDir, 'ic_launcher_foreground.png'));
         } else {
+          const forgeFittedBuf = await sharp(iconSrc)
+            .resize(forgeAdaptiveArtSize, forgeAdaptiveArtSize, { fit: 'cover', position: 'centre', kernel: sharp.kernel.lanczos3 })
+            .sharpen(forgeSharpen)
+            .png()
+            .toBuffer();
           await sharp(forgeFittedBuf)
             .extend({ top: forgeAdaptivePad, bottom: forgeAdaptiveEdge, left: forgeAdaptivePad, right: forgeAdaptiveEdge, background: ${transparent} })
             .png({ compressionLevel: 9, adaptiveFiltering: true })
