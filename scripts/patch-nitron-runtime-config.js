@@ -3,7 +3,8 @@
 
 // ─────────────────────────────────────────────────────────────────────────────
 // FORGE FIX: make nitron.* runtime configuration, native Live URLs (startUrl),
-// WebSettings flags, and deep links actually reach MainActivity.
+// WebSettings flags (including media playback without user gesture), and deep
+// links actually reach MainActivity.
 //
 // Root cause (Nitron 3.2.0, commit d2071302):
 //
@@ -22,6 +23,10 @@
 //      with a white WebView background and no HTTP 502/503 cold-start retry,
 //      causing Render links (*.onrender.com) to show a white screen or get stuck
 //      on the local "Continue to website" redirect page.
+//
+//   4. WebSettings.setMediaPlaybackRequiresUserGesture defaults to true in
+//      Android WebView, blocking HTMLAudioElement.play() after async IndexedDB
+//      loads or automatic track-end queue advances.
 //
 // Usage: node patch-nitron-runtime-config.js <nitron-root>
 //   e.g. node patch-nitron-runtime-config.js /opt/nitron
@@ -55,7 +60,7 @@ const MARKER = 'FORGE_RUNTIME_METADATA_PATCH';
     const webviewAnchor = `    webview: {\n      clearCacheOnStart: partial.webview?.clearCacheOnStart ?? DEFAULTS.webview!.clearCacheOnStart,\n      backButton: partial.webview?.backButton ?? DEFAULTS.webview!.backButton,\n      externalLinks: partial.webview?.externalLinks ?? DEFAULTS.webview!.externalLinks,\n      allowedHosts: partial.webview?.allowedHosts ?? DEFAULTS.webview!.allowedHosts,\n    },`;
     const webviewPos = cfg.indexOf(webviewAnchor);
     if (webviewPos >= 0) {
-      const webviewReplacement = `    // ${MARKER}: preserve startUrl, mixedContent, hardwareAccelerated, domStorage, webgl, debugging\n    webview: {\n      ...(partial.webview || {}),\n      clearCacheOnStart: partial.webview?.clearCacheOnStart ?? DEFAULTS.webview!.clearCacheOnStart,\n      backButton: partial.webview?.backButton ?? DEFAULTS.webview!.backButton,\n      externalLinks: partial.webview?.externalLinks ?? DEFAULTS.webview!.externalLinks,\n      allowedHosts: partial.webview?.allowedHosts ?? DEFAULTS.webview!.allowedHosts,\n    } as any,`;
+      const webviewReplacement = `    // ${MARKER}: preserve startUrl, mixedContent, hardwareAccelerated, domStorage, webgl, debugging, mediaPlaybackRequiresUserGesture\n    webview: {\n      ...(partial.webview || {}),\n      clearCacheOnStart: partial.webview?.clearCacheOnStart ?? DEFAULTS.webview!.clearCacheOnStart,\n      backButton: partial.webview?.backButton ?? DEFAULTS.webview!.backButton,\n      externalLinks: partial.webview?.externalLinks ?? DEFAULTS.webview!.externalLinks,\n      allowedHosts: partial.webview?.allowedHosts ?? DEFAULTS.webview!.allowedHosts,\n    } as any,`;
       cfg = cfg.slice(0, webviewPos) + webviewReplacement + cfg.slice(webviewPos + webviewAnchor.length);
     }
 
@@ -91,6 +96,7 @@ const MARKER = 'FORGE_RUNTIME_METADATA_PATCH';
   metaDataEntries.push(\`            <meta-data android:name="nitron.hardwareAccelerated" android:value="\${(config.webview as any)?.hardwareAccelerated !== false}" />\`)
   metaDataEntries.push(\`            <meta-data android:name="nitron.webgl" android:value="\${(config.webview as any)?.webgl !== false}" />\`)
   metaDataEntries.push(\`            <meta-data android:name="nitron.debugging" android:value="\${(config.webview as any)?.debugging !== false}" />\`)
+  metaDataEntries.push(\`            <meta-data android:name="nitron.mediaPlaybackRequiresUserGesture" android:value="\${(config.webview as any)?.mediaPlaybackRequiresUserGesture === true}" />\`)
   const forgeSplashDur = Number((config.splashScreen as any)?.duration ?? 800)
   metaDataEntries.push(\`            <meta-data android:name="nitron.splashDuration" android:value="\${Number.isFinite(forgeSplashDur) ? forgeSplashDur : 800}" />\`)
   ${extraMetaAnchor}`;
@@ -159,6 +165,7 @@ const MARKER = 'FORGE_RUNTIME_METADATA_PATCH';
     private boolean domStorageSetting = true;
     private boolean hardwareAcceleratedSetting = true;
     private boolean webDebuggingSetting = true;
+    private boolean mediaPlaybackRequiresUserGestureSetting = false;
     private android.widget.LinearLayout forgeLiveLoadingOverlay = null;
     private android.widget.TextView forgeLiveStatusText = null;
     private android.widget.Button forgeLiveRetryBtn = null;
@@ -459,6 +466,11 @@ const MARKER = 'FORGE_RUNTIME_METADATA_PATCH';
             ws.setDomStorageEnabled(domStorageSetting);
             ws.setDatabaseEnabled(domStorageSetting);
             ws.setJavaScriptCanOpenWindowsAutomatically(true);
+            ws.setAllowFileAccess(true);
+            ws.setAllowContentAccess(true);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+                ws.setMediaPlaybackRequiresUserGesture(mediaPlaybackRequiresUserGestureSetting);
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 if ("never".equalsIgnoreCase(mixedContentSetting)) {
                     ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -527,6 +539,7 @@ const MARKER = 'FORGE_RUNTIME_METADATA_PATCH';
                 domStorageSetting = meta.getBoolean("nitron.domStorage", true);
                 hardwareAcceleratedSetting = meta.getBoolean("nitron.hardwareAccelerated", true);
                 webDebuggingSetting = meta.getBoolean("nitron.debugging", true);
+                mediaPlaybackRequiresUserGestureSetting = meta.getBoolean("nitron.mediaPlaybackRequiresUserGesture", false);
                 String hosts = meta.getString("nitron.allowedHosts", "");`
     );
 
@@ -542,7 +555,7 @@ const MARKER = 'FORGE_RUNTIME_METADATA_PATCH';
     java = java.split(readAnchor).join('            Bundle meta = forgeRuntimeMetaData(appInfo);');
 
     fs.writeFileSync(activityPath, java, 'utf8');
-    console.log('MainActivity.java: native startUrl, Render cold-start recovery, runtime meta-data, WebSettings and deep linking configured.');
+    console.log('MainActivity.java: native startUrl, Render cold-start recovery, runtime meta-data, WebSettings (including mediaPlaybackRequiresUserGesture=false) and deep linking configured.');
   }
 }
 
