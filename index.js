@@ -994,57 +994,96 @@ function reconcileProjectAssets(workDir, uploadedFiles, logFn) {
     return rewritten;
   }
 
+  const CSS_URL_RE = /(?<![A-Za-z0-9_$-])url\(\s*(["']?)([^)"']+)\1\s*\)/gi;
+  const rewriteCssUrls = (sourceFile, cssText) =>
+    cssText.replace(CSS_URL_RE, (full, q, val) => {
+      const next = resolveAndReconcile(sourceFile, val);
+      return next === val ? full : `url(${q}${next}${q})`;
+    });
+  const reconcileHtmlAttrs = (sourceFile, chunk) => {
+    // Attributes: src, href, poster, data-src, data-bg
+    let out = chunk.replace(/\b(src|href|poster|data-src|data-bg)\s*=\s*(["'])([^"']+)\2/gi, (full, attr, q, val) => {
+      const next = resolveAndReconcile(sourceFile, val);
+      return next === val ? full : `${attr}=${q}${next}${q}`;
+    });
+    // srcset="a.png 1x, b.png 2x"
+    out = out.replace(/\bsrcset\s*=\s*(["'])([^"']+)\1/gi, (full, q, val) => {
+      let changed = false;
+      const parts = val.split(',').map(item => {
+        const tokens = item.trim().split(/\s+/);
+        if (!tokens[0]) return item;
+        const next = resolveAndReconcile(sourceFile, tokens[0]);
+        if (next !== tokens[0]) {
+          changed = true;
+          tokens[0] = next;
+          return tokens.join(' ');
+        }
+        return item;
+      });
+      return changed ? `srcset=${q}${parts.join(', ')}${q}` : full;
+    });
+    // Inline style="..." / style='...' CSS url(...)
+    out = out.replace(/\b(style\s*=\s*)(["'])([\s\S]*?)\2/gi, (full, prefix, q, css) => {
+      const nextCss = rewriteCssUrls(sourceFile, css);
+      return nextCss === css ? full : `${prefix}${q}${nextCss}${q}`;
+    });
+    return out;
+  };
+  const reconcileHtmlDocument = (sourceFile, html) => {
+    // Skip <script> bodies completely so JS identifiers like URL.createObjectURL are never rewritten
+    const blockRe = /(<script\b[^>]*>)([\s\S]*?)(<\/script\s*>)|(<style\b[^>]*>)([\s\S]*?)(<\/style\s*>)/gi;
+    const parts = [];
+    let lastIdx = 0;
+    let m;
+    while ((m = blockRe.exec(html)) !== null) {
+      if (m.index > lastIdx) {
+        parts.push(reconcileHtmlAttrs(sourceFile, html.slice(lastIdx, m.index)));
+      }
+      if (m[1]) {
+        const openTag = m[1].replace(/\b(src)\s*=\s*(["'])([^"']+)\2/gi, (full, attr, q, val) => {
+          const next = resolveAndReconcile(sourceFile, val);
+          return next === val ? full : `${attr}=${q}${next}${q}`;
+        });
+        parts.push(openTag, m[2], m[3]);
+      } else {
+        const nextCss = rewriteCssUrls(sourceFile, m[5]);
+        parts.push(m[4], nextCss, m[6]);
+      }
+      lastIdx = blockRe.lastIndex;
+    }
+    if (lastIdx < html.length) {
+      parts.push(reconcileHtmlAttrs(sourceFile, html.slice(lastIdx)));
+    }
+    return parts.join('');
+  };
+
   // Reconcile HTML, CSS, JS files
   const sourceFiles = [...allFiles];
   for (const rel of sourceFiles) {
     const abs = path.join(workDir, rel);
     const ext = path.posix.extname(rel).toLowerCase();
     if (ext === '.html' || ext === '.htm') {
-      let content = fs.readFileSync(abs, 'utf8');
-      let updated = content;
-
-      // Attributes: src, href, poster, data-src
-      updated = updated.replace(/\b(src|href|poster|data-src|data-bg)\s*=\s*(["'])([^"']+)\2/gi, (full, attr, q, val) => {
-        const next = resolveAndReconcile(rel, val);
-        return `${attr}=${q}${next}${q}`;
-      });
-      // srcset="a.png 1x, b.png 2x"
-      updated = updated.replace(/\bsrcset\s*=\s*(["'])([^"']+)\1/gi, (full, q, val) => {
-        const parts = val.split(',').map(item => {
-          const tokens = item.trim().split(/\s+/);
-          if (!tokens[0]) return item;
-          tokens[0] = resolveAndReconcile(rel, tokens[0]);
-          return tokens.join(' ');
-        });
-        return `srcset=${q}${parts.join(', ')}${q}`;
-      });
-      // Inline CSS url(...)
-      updated = updated.replace(/url\(\s*(["']?)([^)"']+)\1\s*\)/gi, (full, q, val) => {
-        const next = resolveAndReconcile(rel, val);
-        return `url(${q}${next}${q})`;
-      });
+      const content = fs.readFileSync(abs, 'utf8');
+      const updated = reconcileHtmlDocument(rel, content);
       if (updated !== content) fs.writeFileSync(abs, updated, 'utf8');
     } else if (ext === '.css') {
-      let content = fs.readFileSync(abs, 'utf8');
-      let updated = content.replace(/url\(\s*(["']?)([^)"']+)\1\s*\)/gi, (full, q, val) => {
-        const next = resolveAndReconcile(rel, val);
-        return `url(${q}${next}${q})`;
-      });
+      const content = fs.readFileSync(abs, 'utf8');
+      let updated = rewriteCssUrls(rel, content);
       updated = updated.replace(/@import\s+(["'])([^"']+)\1/gi, (full, q, val) => {
         const next = resolveAndReconcile(rel, val);
-        return `@import ${q}${next}${q}`;
+        return next === val ? full : `@import ${q}${next}${q}`;
       });
       if (updated !== content) fs.writeFileSync(abs, updated, 'utf8');
     } else if (ext === '.js') {
       const stat = fs.statSync(abs);
       if (stat.size <= 2 * 1024 * 1024) {
-        let content = fs.readFileSync(abs, 'utf8');
+        const content = fs.readFileSync(abs, 'utf8');
         // Quoted local asset literals like "/images/hero.png" or "assets/sfx.mp3"
-        let updated = content.replace(/(["'])((?:\.?\.?\/)?[\w./-]+\.(?:png|jpe?g|gif|webp|svg|avif|ico|mp3|wav|ogg|m4a|mp4|webm|woff2?|ttf|json))\1/gi, (full, q, val) => {
+        const updated = content.replace(/(["'])((?:\.?\.?\/)?[\w./-]+\.(?:png|jpe?g|gif|webp|svg|avif|ico|mp3|wav|ogg|m4a|mp4|webm|woff2?|ttf|json))\1/gi, (full, q, val) => {
           if (shouldSkipReference(val)) return full;
           // JS references are evaluated relative to index.html root at runtime
           const next = resolveAndReconcile(report.entryHtml || 'index.html', val);
-          return `${q}${next}${q}`;
+          return next === val ? full : `${q}${next}${q}`;
         });
         if (updated !== content) fs.writeFileSync(abs, updated, 'utf8');
       }

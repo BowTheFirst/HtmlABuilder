@@ -4733,6 +4733,13 @@
     // Neutralize root <base href="/"> inside srcdoc
     html = html.replace(/<base\b[^>]*>/gi, '');
 
+    const cssUrlRe = /(?<![A-Za-z0-9_$-])url\(\s*(["']?)([^)"']+)\1\s*\)/gi;
+    const rewriteCssUrls = (sourceRel, css) =>
+      css.replace(cssUrlRe, (full, q, ref) => {
+        const next = resolveAssetUrl(sourceRel, ref);
+        return next === ref ? full : `url(${q}${next}${q})`;
+      });
+
     // Inline relative stylesheets and rewrite url(...) references inside them
     const cssLinks = [...html.matchAll(/<link\b[^>]*rel\s*=\s*(["'])stylesheet\1[^>]*>/gi)];
     for (const m of cssLinks) {
@@ -4744,19 +4751,42 @@
       const clean = href.split(/[?#]/)[0].replace(/^\.?\/+/, '');
       const cssItem = byRel.get(clean.toLowerCase()) || byBase.get(clean.split('/').pop().toLowerCase());
       if (cssItem) {
-        let cssText = await cssItem.file.text();
-        cssText = cssText.replace(/url\(\s*(["']?)([^)"']+)\1\s*\)/gi, (_u, q, ref) => `url(${q}${resolveAssetUrl(cssItem.rel, ref)}${q})`);
-        html = html.replace(tag, `<style>${cssText}</style>`);
+        let cssText = rewriteCssUrls(cssItem.rel, await cssItem.file.text());
+        html = html.replace(tag, () => `<style>${cssText}</style>`);
       }
     }
 
-    // Rewrite remaining relative asset attributes (src, href, poster, data-src)
-    html = html.replace(/\b(src|href|poster|data-src|data-bg)\s*=\s*(["'])([^"']+)\2/gi, (_f, attr, q, val) => {
-      return `${attr}=${q}${resolveAssetUrl(entry.rel, val)}${q}`;
-    });
-    html = html.replace(/url\(\s*(["']?)([^)"']+)\1\s*\)/gi, (_f, q, val) => {
-      return `url(${q}${resolveAssetUrl(entry.rel, val)}${q})`;
-    });
+    // Rewrite remaining relative asset attributes without altering <script> bodies
+    const rewriteHtmlAttrs = (chunk) => {
+      let out = chunk.replace(/\b(src|href|poster|data-src|data-bg)\s*=\s*(["'])([^"']+)\2/gi, (full, attr, q, val) => {
+        const next = resolveAssetUrl(entry.rel, val);
+        return next === val ? full : `${attr}=${q}${next}${q}`;
+      });
+      out = out.replace(/\b(style\s*=\s*)(["'])([\s\S]*?)\2/gi, (full, prefix, q, css) => {
+        const nextCss = rewriteCssUrls(entry.rel, css);
+        return nextCss === css ? full : `${prefix}${q}${nextCss}${q}`;
+      });
+      return out;
+    };
+    const blockRe = /(<script\b[^>]*>)([\s\S]*?)(<\/script\s*>)|(<style\b[^>]*>)([\s\S]*?)(<\/style\s*>)/gi;
+    const htmlParts = [];
+    let lastIdx = 0;
+    let bm;
+    while ((bm = blockRe.exec(html)) !== null) {
+      if (bm.index > lastIdx) htmlParts.push(rewriteHtmlAttrs(html.slice(lastIdx, bm.index)));
+      if (bm[1]) {
+        const openTag = bm[1].replace(/\b(src)\s*=\s*(["'])([^"']+)\2/gi, (full, attr, q, val) => {
+          const next = resolveAssetUrl(entry.rel, val);
+          return next === val ? full : `${attr}=${q}${next}${q}`;
+        });
+        htmlParts.push(openTag, bm[2], bm[3]);
+      } else {
+        htmlParts.push(bm[4], rewriteCssUrls(entry.rel, bm[5]), bm[6]);
+      }
+      lastIdx = blockRe.lastIndex;
+    }
+    if (lastIdx < html.length) htmlParts.push(rewriteHtmlAttrs(html.slice(lastIdx)));
+    html = htmlParts.join('');
     return { html, entryName: entry.rel, count: normalized.length };
   }
 
