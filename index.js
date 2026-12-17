@@ -475,6 +475,39 @@ const FORGE_FILE_MEDIA_SHIM = `<script id="forge-android-file-media-shim">(funct
     ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/opus',flac:'audio/flac',
     webm:'audio/webm',mid:'audio/midi',midi:'audio/midi',json:'application/json'
   };
+  function normMime(rawMime,extKey,sniffMime){
+    var m=String(rawMime||'').split(';')[0].trim().toLowerCase();
+    if(m==='audio/m4a'||m==='audio/x-m4a'||m==='audio/mp4a-latm')m='audio/mp4';
+    else if(m==='audio/mp3'||m==='audio/x-mp3'||m==='audio/mpeg3')m='audio/mpeg';
+    else if(m==='audio/x-wav'||m==='audio/wave')m='audio/wav';
+    else if(m==='audio/x-aac')m='audio/aac';
+    else if(m==='audio/x-flac')m='audio/flac';
+    else if(m==='audio/x-ogg')m='audio/ogg';
+    if(!m||m==='application/octet-stream'||m==='binary/octet-stream'||m==='application/unknown'){
+      m=sniffMime||EXT_MIME[extKey]||m;
+    }
+    return m;
+  }
+  function readFileBuf(file){
+    var p=null;
+    if(file&&typeof file.arrayBuffer==='function'){
+      try{p=file.arrayBuffer();}catch(e){p=null;}
+    }
+    return Promise.resolve(p).then(function(buf){
+      if(buf&&buf.byteLength)return buf;
+      throw new Error('empty');
+    }).catch(function(){
+      if(typeof FileReader==='undefined')return null;
+      return new Promise(function(res){
+        try{
+          var r=new FileReader();
+          r.onload=function(){res(r.result&&r.result.byteLength?r.result:null);};
+          r.onerror=function(){res(null);};
+          r.readAsArrayBuffer(file);
+        }catch(e){res(null);}
+      });
+    });
+  }
   function detectMagic(u8){
     if(!u8||u8.length<4)return null;
     if(u8[0]===0x49&&u8[1]===0x44&&u8[2]===0x33)return {mime:'audio/mpeg',ext:'.mp3'};
@@ -494,17 +527,15 @@ const FORGE_FILE_MEDIA_SHIM = `<script id="forge-android-file-media-shim">(funct
     return null;
   }
   function cloneToMemoryFile(file,index){
-    if(!file||typeof file.arrayBuffer!=='function'||file.size>150*1024*1024)return Promise.resolve(file);
-    return file.arrayBuffer().then(function(buf){
+    if(!file||file.size>150*1024*1024)return Promise.resolve(file);
+    return readFileBuf(file).then(function(buf){
+      if(!buf||!buf.byteLength)return file;
       var head=new Uint8Array(buf,0,Math.min(64,buf.byteLength));
       var sniff=detectMagic(head);
       var rawName=String(file.name||('file_'+(index+1)));
       var extMatch=/\\.([a-z0-9]{1,8})$/i.exec(rawName);
       var extKey=extMatch?extMatch[1].toLowerCase():'';
-      var mime=String(file.type||'').trim();
-      if(!mime||mime==='application/octet-stream'){
-        mime=(sniff&&sniff.mime)||EXT_MIME[extKey]||mime;
-      }
+      var mime=normMime(file.type,extKey,sniff&&sniff.mime);
       var finalName=rawName;
       if(!extMatch&&sniff&&sniff.ext){
         finalName=rawName+sniff.ext;
@@ -514,6 +545,15 @@ const FORGE_FILE_MEDIA_SHIM = `<script id="forge-android-file-media-shim">(funct
       return file;
     });
   }
+
+  window.addEventListener('click',function(e){
+    try{
+      var t=e&&e.target;
+      if(t&&t.tagName==='INPUT'&&t.type==='file'&&Object.prototype.hasOwnProperty.call(t,'files')){
+        try{delete t.files;}catch(delErr){}
+      }
+    }catch(err){}
+  },true);
 
   window.addEventListener('change',function(e){
     try{
@@ -530,7 +570,10 @@ const FORGE_FILE_MEDIA_SHIM = `<script id="forge-android-file-media-shim">(funct
         try{
           var dt=new DataTransfer();
           for(var i=0;i<cloned.length;i++)dt.items.add(cloned[i]);
-          try{input.files=dt.files;}catch(assignErr){
+          try{
+            if(Object.prototype.hasOwnProperty.call(input,'files'))delete input.files;
+            input.files=dt.files;
+          }catch(assignErr){
             try{Object.defineProperty(input,'files',{value:dt.files,configurable:true});}catch(defErr){}
           }
         }catch(dtErr){}
