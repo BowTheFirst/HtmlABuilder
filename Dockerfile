@@ -117,7 +117,7 @@ RUN cd /opt/nitron && node scripts/prepare-template.js && \
 # the night-theme code, the native system-bar bridge, and the runtime-config
 # reader. This prevents shipping a server image whose generated APKs silently
 # ignore those settings.
-RUN cd /opt/nitron && node -e "const z=require('adm-zip');const d=new z('template/base.apk').getEntry('classes.dex');if(!d)throw new Error('base.apk has no classes.dex');const s=d.getData().toString('latin1');for(const m of ['dark light','forgeLastNightMode','onConfigurationChanged','setSystemBarsVisible','forgeRuntimeMetaData','getActivityInfo','onShowFileChooser','forgeFileCallback'])if(!s.includes(m))throw new Error('native template patch missing from rebuilt classes.dex: '+m);console.log('OK: classes.dex contains Forge night-theme, native system-bars, runtime-config and file-chooser patches');"
+RUN cd /opt/nitron && node -e "const z=require('adm-zip');const d=new z('template/base.apk').getEntry('classes.dex');if(!d)throw new Error('base.apk has no classes.dex');const s=d.getData().toString('latin1');for(const m of ['dark light','forgeLastNightMode','onConfigurationChanged','setSystemBarsVisible','forgeRuntimeMetaData','getActivityInfo','onShowFileChooser','forgeFileCallback','setMediaPlaybackRequiresUserGesture','android.intent.extra.ALLOW_MULTIPLE'])if(!s.includes(m))throw new Error('native template patch missing from rebuilt classes.dex: '+m);console.log('OK: classes.dex contains Forge night-theme, native system-bars, runtime-config, media-playback, and multi-select file-chooser patches');"
 
 # Verify Java and Nitron independently.
 RUN echo "========== JAVA CHECK ==========" && \

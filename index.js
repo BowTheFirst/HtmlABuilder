@@ -417,6 +417,155 @@ function injectTtsShim(html) {
   return { html: injected, anchor, beforeAppScripts: first === shimAt };
 }
 
+const FORGE_FILE_MEDIA_SHIM = `<script id="forge-android-file-media-shim">(function(){
+  try{if(window.__forgeFileMediaShim>=1)return;}catch(e){}
+  var inWebView=false;
+  try{
+    var ua=navigator.userAgent||'';
+    inWebView=/; wv\\)/.test(ua)||(/Android/.test(ua)&&/Version\\/\\d/.test(ua))||location.hostname==='appassets.androidplatform.net';
+  }catch(e){}
+  if(!inWebView)return;
+  try{window.__forgeFileMediaShim=1;}catch(e){}
+
+  var hostId='forge-detached-file-input-host';
+  function getHost(){
+    var h=document.getElementById(hostId);
+    if(!h){
+      h=document.createElement('div');
+      h.id=hostId;
+      h.setAttribute('aria-hidden','true');
+      h.style.cssText='position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;';
+      (document.body||document.documentElement).appendChild(h);
+    }
+    return h;
+  }
+  function pruneHost(keep){
+    var h=document.getElementById(hostId);
+    if(!h)return;
+    var kids=Array.prototype.slice.call(h.children);
+    for(var i=0;i<kids.length;i++){
+      if(kids[i]!==keep){try{h.removeChild(kids[i]);}catch(e){}}
+    }
+  }
+
+  try{
+    var origClick=HTMLInputElement.prototype.click;
+    if(typeof origClick==='function'){
+      HTMLInputElement.prototype.click=function(){
+        try{
+          if(this&&this.tagName==='INPUT'&&this.type==='file'&&!this.isConnected){
+            var self=this;
+            pruneHost(self);
+            self.setAttribute('data-forge-temp','1');
+            getHost().appendChild(self);
+            self.addEventListener('change',function(){
+              setTimeout(function(){
+                try{if(self.parentNode&&self.parentNode.id===hostId)self.parentNode.removeChild(self);}catch(e){}
+              },5000);
+            },{once:true});
+          }
+        }catch(e){}
+        return origClick.apply(this,arguments);
+      };
+    }
+  }catch(e){}
+
+  var EXT_MIME={
+    mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',aac:'audio/aac',
+    ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/opus',flac:'audio/flac',
+    webm:'audio/webm',mid:'audio/midi',midi:'audio/midi',json:'application/json'
+  };
+  function detectMagic(u8){
+    if(!u8||u8.length<4)return null;
+    if(u8[0]===0x49&&u8[1]===0x44&&u8[2]===0x33)return {mime:'audio/mpeg',ext:'.mp3'};
+    if(u8[0]===0xff&&(u8[1]&0xe0)===0xe0)return {mime:'audio/mpeg',ext:'.mp3'};
+    if(u8[0]===0x52&&u8[1]===0x49&&u8[2]===0x46&&u8[3]===0x46&&u8.length>=12&&u8[8]===0x57&&u8[9]===0x41&&u8[10]===0x56&&u8[11]===0x45)return {mime:'audio/wav',ext:'.wav'};
+    if(u8[0]===0x66&&u8[1]===0x4c&&u8[2]===0x61&&u8[3]===0x43)return {mime:'audio/flac',ext:'.flac'};
+    if(u8[0]===0x4f&&u8[1]===0x67&&u8[2]===0x67&&u8[3]===0x53){
+      for(var i=24;i<u8.length-7;i++){
+        if(u8[i]===0x4f&&u8[i+1]===0x70&&u8[i+2]===0x75&&u8[i+3]===0x73&&u8[i+4]===0x48&&u8[i+5]===0x65&&u8[i+6]===0x61&&u8[i+7]===0x64){
+          return {mime:'audio/opus',ext:'.opus'};
+        }
+      }
+      return {mime:'audio/ogg',ext:'.ogg'};
+    }
+    if(u8.length>=8&&u8[4]===0x66&&u8[5]===0x74&&u8[6]===0x79&&u8[7]===0x70)return {mime:'audio/mp4',ext:'.m4a'};
+    if(u8[0]===0x1a&&u8[1]===0x45&&u8[2]===0xdf&&u8[3]===0xa3)return {mime:'audio/webm',ext:'.webm'};
+    return null;
+  }
+  function cloneToMemoryFile(file,index){
+    if(!file||typeof file.arrayBuffer!=='function'||file.size>150*1024*1024)return Promise.resolve(file);
+    return file.arrayBuffer().then(function(buf){
+      var head=new Uint8Array(buf,0,Math.min(64,buf.byteLength));
+      var sniff=detectMagic(head);
+      var rawName=String(file.name||('file_'+(index+1)));
+      var extMatch=/\\.([a-z0-9]{1,8})$/i.exec(rawName);
+      var extKey=extMatch?extMatch[1].toLowerCase():'';
+      var mime=String(file.type||'').trim();
+      if(!mime||mime==='application/octet-stream'){
+        mime=(sniff&&sniff.mime)||EXT_MIME[extKey]||mime;
+      }
+      var finalName=rawName;
+      if(!extMatch&&sniff&&sniff.ext){
+        finalName=rawName+sniff.ext;
+      }
+      return new File([buf],finalName,{type:mime,lastModified:file.lastModified||Date.now()});
+    }).catch(function(){
+      return file;
+    });
+  }
+
+  window.addEventListener('change',function(e){
+    try{
+      if(!e||e.__forgeMaterialized)return;
+      var input=e.target;
+      if(!input||input.tagName!=='INPUT'||input.type!=='file')return;
+      if(!input.files||!input.files.length||typeof DataTransfer!=='function'||typeof File!=='function')return;
+      if(input.__forgeMaterializing)return;
+      input.__forgeMaterializing=true;
+      var orig=Array.prototype.slice.call(input.files);
+      e.stopImmediatePropagation();
+      e.stopPropagation();
+      Promise.all(orig.map(cloneToMemoryFile)).then(function(cloned){
+        try{
+          var dt=new DataTransfer();
+          for(var i=0;i<cloned.length;i++)dt.items.add(cloned[i]);
+          try{input.files=dt.files;}catch(assignErr){
+            try{Object.defineProperty(input,'files',{value:dt.files,configurable:true});}catch(defErr){}
+          }
+        }catch(dtErr){}
+        input.__forgeMaterializing=false;
+        var ev=new Event('change',{bubbles:true});
+        ev.__forgeMaterialized=true;
+        input.dispatchEvent(ev);
+      },function(){
+        input.__forgeMaterializing=false;
+        var ev=new Event('change',{bubbles:true});
+        ev.__forgeMaterialized=true;
+        input.dispatchEvent(ev);
+      });
+    }catch(err){}
+  },true);
+})();</script>`;
+
+function injectFileMediaShim(html) {
+  const out = html.replace(/<script id="forge-android-file-media-shim">[\s\S]*?<\/script>/gi, '');
+  const ttsEnd = out.indexOf('<script id="forge-android-tts-shim">');
+  if (ttsEnd >= 0) {
+    const closeAt = out.indexOf('</script>', ttsEnd);
+    if (closeAt >= 0) {
+      const insertAt = closeAt + '</script>'.length;
+      return out.slice(0, insertAt) + FORGE_FILE_MEDIA_SHIM + out.slice(insertAt);
+    }
+  }
+  const headOpen = /<head\b[^>]*>/i.exec(out);
+  if (headOpen) {
+    const insertAt = headOpen.index + headOpen[0].length;
+    return out.slice(0, insertAt) + FORGE_FILE_MEDIA_SHIM + out.slice(insertAt);
+  }
+  return FORGE_FILE_MEDIA_SHIM + out;
+}
+
 function redactSecrets(value) {
   return String(value)
     .replace(/(-{1,2}(?:storepass|keypass)(?::[a-z]+)?(?:\s+|=))(?:"[^"]*"|'[^']*'|\S+)/gi, '$1[REDACTED]')
@@ -1363,7 +1512,8 @@ function buildConfig(req) {
       hardwareAccelerated: webSettings.hardwareAccelerated !== false,
       domStorage: webSettings.domStorage !== false,
       webgl: webSettings.webgl !== false,
-      debugging: webSettings.debugging !== false
+      debugging: webSettings.debugging !== false,
+      mediaPlaybackRequiresUserGesture: webSettings.mediaPlaybackRequiresUserGesture === true
     }
   };
 }
@@ -1896,12 +2046,13 @@ public class PermissionPlugin extends NitronPlugin {
 
     {
       const injected = injectTtsShim(appHtml);
-      appHtml = injected.html;
+      appHtml = injectFileMediaShim(injected.html);
       fs.writeFileSync(appEntry, appHtml);
       if (!injected.beforeAppScripts) {
         sendLog(id, 'WARNING: the TTS shim could not be placed ahead of every app script; relying on the in-place speechSynthesis hijack.');
       }
       sendLog(id, `Native TTS bridge injected (shim v3 @ ${injected.anchor}, first script: ${injected.beforeAppScripts ? 'yes' : 'no'}): narrator uses Android TextToSpeech with word-boundary glow.`);
+      sendLog(id, 'Android WebView file-input & media shim injected: detached <input type="file"> anchors safely and content:// audio files materialize into memory.');
     }
     if (!appHtml.includes('forge-android-permission-startup')) {
       const bodyCloseIndex = appHtml.toLowerCase().lastIndexOf('</body>');
